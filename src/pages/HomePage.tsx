@@ -82,7 +82,9 @@ export default function HomePage() {
 
   useEffect(() => {
     fetchDashboard();
-    getRepos(1, 5).then((res) => setRepos(res.items)).catch(() => {});
+    getRepos(1, 5)
+      .then((res) => setRepos(res.items))
+      .catch(() => {});
   }, [fetchDashboard]);
 
   const handleQuickSubmit = async () => {
@@ -748,9 +750,7 @@ export default function HomePage() {
             </div>
             {repos.length === 0 ? (
               <div className="text-center py-3">
-                <p className="text-xs text-zinc-400 dark:text-zinc-500 mb-3">
-                  尚未绑定仓库
-                </p>
+                <p className="text-xs text-zinc-400 dark:text-zinc-500 mb-3">尚未绑定仓库</p>
                 <Button
                   variant="outline"
                   size="sm"
@@ -770,7 +770,9 @@ export default function HomePage() {
                       className="flex items-center gap-2 text-xs text-zinc-600 dark:text-zinc-400"
                     >
                       <GitFork size={12} className="text-zinc-300 shrink-0" />
-                      <span className="truncate">{r.owner}/{r.repo}</span>
+                      <span className="truncate">
+                        {r.owner}/{r.repo}
+                      </span>
                     </div>
                   ))}
                 </div>
