@@ -62,21 +62,24 @@ export default function IterationListPage() {
   });
   const [deleteId, setDeleteId] = useState<number | null>(null);
 
-  const fetchData = useCallback(async (p: number) => {
-    setLoading(true);
-    try {
-      const projectId = projectFilter !== "all" ? Number(projectFilter) : undefined;
-      const [its, pjs] = await Promise.all([
-        getIterations(projectId, p, PAGE_SIZE),
-        getProjects(undefined, 1, 999),
-      ]);
-      setIterations(its.items);
-      setTotal(its.total);
-      setProjects(pjs.items);
-    } finally {
-      setLoading(false);
-    }
-  }, [projectFilter]);
+  const fetchData = useCallback(
+    async (p: number) => {
+      setLoading(true);
+      try {
+        const projectId = projectFilter !== "all" ? Number(projectFilter) : undefined;
+        const [its, pjs] = await Promise.all([
+          getIterations(projectId, p, PAGE_SIZE),
+          getProjects(undefined, 1, 999),
+        ]);
+        setIterations(its.items);
+        setTotal(its.total);
+        setProjects(pjs.items);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [projectFilter],
+  );
 
   useEffect(() => {
     fetchData(page);
@@ -183,92 +186,89 @@ export default function IterationListPage() {
         <p className="text-sm text-zinc-400 py-12 text-center">暂无迭代</p>
       ) : (
         <div className="space-y-3">
-          {iterations
-            .map((it) => {
-              const totalDays = dayjs(it.endDate).diff(dayjs(it.startDate), "day");
-              const elapsed = dayjs(today).diff(dayjs(it.startDate), "day");
-              const progress =
-                totalDays > 0
-                  ? Math.min(100, Math.max(0, Math.round((elapsed / totalDays) * 100)))
-                  : 0;
-              const daysLeft = dayjs(it.endDate).diff(dayjs(today), "day");
-              return (
-                <div
-                  key={it.id}
-                  className="bg-white rounded-xl p-4 border hover:border-blue-200 transition-colors"
-                >
-                  <div className="flex items-start justify-between mb-3">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="font-medium text-zinc-800">{it.name}</span>
-                        <Badge className={`${IT_STATUS[it.status]?.color} border-0 text-xs`}>
-                          {IT_STATUS[it.status]?.label}
-                        </Badge>
-                      </div>
-                      <div className="text-xs text-zinc-500 mt-1">
-                        {it.project?.name && <span className="mr-2">📦 {it.project.name}</span>}
-                        {it.startDate} → {it.endDate}
-                        {it.status !== "done" && (
-                          <span
-                            className={daysLeft < 0 ? "text-red-500 ml-2" : "text-zinc-400 ml-2"}
-                          >
-                            {daysLeft < 0
-                              ? `逾期${Math.abs(daysLeft)}天`
-                              : daysLeft === 0
-                                ? "今天截止"
-                                : `剩${daysLeft}天`}
-                          </span>
-                        )}
-                      </div>
+          {iterations.map((it) => {
+            const totalDays = dayjs(it.endDate).diff(dayjs(it.startDate), "day");
+            const elapsed = dayjs(today).diff(dayjs(it.startDate), "day");
+            const progress =
+              totalDays > 0
+                ? Math.min(100, Math.max(0, Math.round((elapsed / totalDays) * 100)))
+                : 0;
+            const daysLeft = dayjs(it.endDate).diff(dayjs(today), "day");
+            return (
+              <div
+                key={it.id}
+                className="bg-white rounded-xl p-4 border hover:border-blue-200 transition-colors"
+              >
+                <div className="flex items-start justify-between mb-3">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-medium text-zinc-800">{it.name}</span>
+                      <Badge className={`${IT_STATUS[it.status]?.color} border-0 text-xs`}>
+                        {IT_STATUS[it.status]?.label}
+                      </Badge>
                     </div>
-                    <div className="flex items-center gap-1">
-                      {it.status === "planning" && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-7 text-xs"
-                          onClick={() => quickStatus(it, "in_progress")}
-                        >
-                          <Play size={12} className="mr-1" />
-                          开始
-                        </Button>
+                    <div className="text-xs text-zinc-500 mt-1">
+                      {it.project?.name && <span className="mr-2">📦 {it.project.name}</span>}
+                      {it.startDate} → {it.endDate}
+                      {it.status !== "done" && (
+                        <span className={daysLeft < 0 ? "text-red-500 ml-2" : "text-zinc-400 ml-2"}>
+                          {daysLeft < 0
+                            ? `逾期${Math.abs(daysLeft)}天`
+                            : daysLeft === 0
+                              ? "今天截止"
+                              : `剩${daysLeft}天`}
+                        </span>
                       )}
-                      {it.status === "in_progress" && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-7 text-xs"
-                          onClick={() => quickStatus(it, "done")}
-                        >
-                          <CheckCircle size={12} className="mr-1" />
-                          完成
-                        </Button>
-                      )}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    {it.status === "planning" && (
                       <Button
                         variant="ghost"
                         size="sm"
                         className="h-7 text-xs"
-                        onClick={() => openEdit(it)}
+                        onClick={() => quickStatus(it, "in_progress")}
                       >
-                        <Pencil size={12} />
+                        <Play size={12} className="mr-1" />
+                        开始
                       </Button>
+                    )}
+                    {it.status === "in_progress" && (
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="h-7 text-xs text-red-500"
-                        onClick={() => setDeleteId(it.id)}
+                        className="h-7 text-xs"
+                        onClick={() => quickStatus(it, "done")}
                       >
-                        <Trash2 size={12} />
+                        <CheckCircle size={12} className="mr-1" />
+                        完成
                       </Button>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <Progress value={progress} className="h-2 flex-1" />
-                    <span className="text-xs text-zinc-500">{progress}%</span>
+                    )}
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 text-xs"
+                      onClick={() => openEdit(it)}
+                    >
+                      <Pencil size={12} />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 text-xs text-red-500"
+                      onClick={() => setDeleteId(it.id)}
+                    >
+                      <Trash2 size={12} />
+                    </Button>
                   </div>
                 </div>
-              );
-            })}
+                <div className="flex items-center gap-3">
+                  <Progress value={progress} className="h-2 flex-1" />
+                  <span className="text-xs text-zinc-500">{progress}%</span>
+                </div>
+              </div>
+            );
+          })}
         </div>
       )}
 

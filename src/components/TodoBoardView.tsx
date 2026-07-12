@@ -80,7 +80,11 @@ function isOverdue(todo: TodoItem) {
   );
 }
 
-export default function TodoBoardView({ onStatusChange, onDoubleClick, taskOptions: preloadedTaskOptions }: Props) {
+export default function TodoBoardView({
+  onStatusChange,
+  onDoubleClick,
+  taskOptions: preloadedTaskOptions,
+}: Props) {
   const [todos, setTodos] = useState<TodoItem[]>([]);
   const [taskOptions, setTaskOptions] = useState<{ label: string; value: string }[]>([]);
   const [loading, setLoading] = useState(true);
