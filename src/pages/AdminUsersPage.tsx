@@ -1,20 +1,40 @@
-import { useState, useEffect, useCallback } from 'react';
-import { useAuth } from '../contexts/AuthContext';
-import { getUsers, updateUser, createUser, type AdminUser } from '../api/admin';
-import { Badge } from '../components/ui/badge';
-import { Button } from '../components/ui/button';
-import { Input } from '../components/ui/input';
-import { Label } from '../components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '../components/ui/dialog';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/ui/table';
-import { Pencil, ShieldAlert, Plus } from 'lucide-react';
-import dayjs from 'dayjs';
+import dayjs from "dayjs";
+import { Pencil, Plus, ShieldAlert } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+
+import { type AdminUser, createUser, getUsers, updateUser } from "../api/admin";
+import { Badge } from "../components/ui/badge";
+import { Button } from "../components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "../components/ui/dialog";
+import { Input } from "../components/ui/input";
+import { Label } from "../components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "../components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "../components/ui/table";
+import { useAuth } from "../contexts/AuthContext";
 
 const ROLE_CONFIG: Record<string, { color: string; label: string }> = {
-  admin: { color: 'bg-red-100 text-red-700', label: '管理员' },
-  user: { color: 'bg-blue-100 text-blue-700', label: '普通用户' },
-  guest: { color: 'bg-zinc-100 text-zinc-600', label: '访客' },
+  admin: { color: "bg-red-100 text-red-700", label: "管理员" },
+  user: { color: "bg-blue-100 text-blue-700", label: "普通用户" },
+  guest: { color: "bg-zinc-100 text-zinc-600", label: "访客" },
 };
 
 export default function AdminUsersPage() {
@@ -23,9 +43,9 @@ export default function AdminUsersPage() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<AdminUser | null>(null);
   const [isCreate, setIsCreate] = useState(false);
-  const [form, setForm] = useState({ nickname: '', username: '', role: 'user', password: '' });
+  const [form, setForm] = useState({ nickname: "", username: "", role: "user", password: "" });
 
-  if (user?.role !== 'admin') {
+  if (user?.role !== "admin") {
     return (
       <div className="flex items-center justify-center py-20 text-zinc-400">
         <div className="text-center">
@@ -38,10 +58,16 @@ export default function AdminUsersPage() {
   }
 
   const fetchAll = useCallback(async () => {
-    try { setUsers(await getUsers()); } catch { /* 无权限 */ }
+    try {
+      setUsers(await getUsers());
+    } catch {
+      /* 无权限 */
+    }
   }, []);
 
-  useEffect(() => { fetchAll(); }, [fetchAll]);
+  useEffect(() => {
+    fetchAll();
+  }, [fetchAll]);
 
   const handleRoleChange = async (userId: number, role: string) => {
     await updateUser(userId, { role });
@@ -51,14 +77,14 @@ export default function AdminUsersPage() {
   const openEdit = (u: AdminUser) => {
     setEditing(u);
     setIsCreate(false);
-    setForm({ nickname: u.nickname, username: u.username, role: u.role, password: '' });
+    setForm({ nickname: u.nickname, username: u.username, role: u.role, password: "" });
     setDialogOpen(true);
   };
 
   const openCreate = () => {
     setEditing(null);
     setIsCreate(true);
-    setForm({ nickname: '', username: '', role: 'user', password: '' });
+    setForm({ nickname: "", username: "", role: "user", password: "" });
     setDialogOpen(true);
   };
 
@@ -66,7 +92,12 @@ export default function AdminUsersPage() {
     if (!form.nickname.trim() || !form.username.trim()) return;
     if (isCreate && !form.password.trim()) return;
     if (isCreate) {
-      await createUser({ username: form.username.trim(), nickname: form.username.trim(), role: form.role, password: form.password });
+      await createUser({
+        username: form.username.trim(),
+        nickname: form.username.trim(),
+        role: form.role,
+        password: form.password,
+      });
     } else if (editing) {
       const payload: any = { username: form.username, role: form.role };
       if (form.password) payload.password = form.password;
@@ -111,14 +142,23 @@ export default function AdminUsersPage() {
                     </SelectTrigger>
                     <SelectContent>
                       {Object.entries(ROLE_CONFIG).map(([k, v]) => (
-                        <SelectItem key={k} value={k}>{v.label}</SelectItem>
+                        <SelectItem key={k} value={k}>
+                          {v.label}
+                        </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                 </TableCell>
-                <TableCell className="text-xs text-zinc-400">{dayjs(u.createdAt).format('YYYY-MM-DD HH:mm')}</TableCell>
+                <TableCell className="text-xs text-zinc-400">
+                  {dayjs(u.createdAt).format("YYYY-MM-DD HH:mm")}
+                </TableCell>
                 <TableCell>
-                  <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => openEdit(u)}>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-7 w-7"
+                    onClick={() => openEdit(u)}
+                  >
                     <Pencil size={13} />
                   </Button>
                 </TableCell>
@@ -129,34 +169,53 @@ export default function AdminUsersPage() {
       </div>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-w-sm" onOpenAutoFocus={!isCreate ? (e) => e.preventDefault() : undefined}>
+        <DialogContent
+          className="max-w-sm"
+          onOpenAutoFocus={!isCreate ? (e) => e.preventDefault() : undefined}
+        >
           <DialogHeader>
-            <DialogTitle>{isCreate ? '新建用户' : '编辑用户'}</DialogTitle>
+            <DialogTitle>{isCreate ? "新建用户" : "编辑用户"}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-4">
             <div className="space-y-2">
               <Label>用户名</Label>
-              <Input value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} />
+              <Input
+                value={form.username}
+                onChange={(e) => setForm({ ...form, username: e.target.value })}
+              />
             </div>
             <div className="space-y-2">
               <Label>密码</Label>
-              <Input type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} placeholder={isCreate ? '请输入密码' : '留空则不修改'} />
+              <Input
+                type="password"
+                value={form.password}
+                onChange={(e) => setForm({ ...form, password: e.target.value })}
+                placeholder={isCreate ? "请输入密码" : "留空则不修改"}
+              />
             </div>
             <div className="space-y-2">
               <Label>角色</Label>
               <Select value={form.role} onValueChange={(v) => setForm({ ...form, role: v })}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
                 <SelectContent>
                   {Object.entries(ROLE_CONFIG).map(([k, v]) => (
-                    <SelectItem key={k} value={k}>{v.label}</SelectItem>
+                    <SelectItem key={k} value={k}>
+                      {v.label}
+                    </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setDialogOpen(false)}>取消</Button>
-            <Button onClick={handleSave} disabled={!form.nickname.trim() || !form.username.trim()}>保存</Button>
+            <Button variant="outline" onClick={() => setDialogOpen(false)}>
+              取消
+            </Button>
+            <Button onClick={handleSave} disabled={!form.nickname.trim() || !form.username.trim()}>
+              保存
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

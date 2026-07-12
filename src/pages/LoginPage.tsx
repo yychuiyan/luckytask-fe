@@ -1,20 +1,21 @@
-import { useState, useEffect, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../contexts/AuthContext';
-import { login, getCaptcha } from '../api/auth';
-import { Button } from '../components/ui/button';
-import { Input } from '../components/ui/input';
-import { Label } from '../components/ui/label';
-import { toast } from 'sonner';
-import { Lightbulb, User, Lock, RefreshCw } from 'lucide-react';
+import { Lightbulb, Lock, RefreshCw, User } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
+
+import { getCaptcha, login } from "../api/auth";
+import { Button } from "../components/ui/button";
+import { Input } from "../components/ui/input";
+import { Label } from "../components/ui/label";
+import { useAuth } from "../contexts/AuthContext";
 
 export default function LoginPage() {
   const [loading, setLoading] = useState(false);
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
-  const [captchaId, setCaptchaId] = useState('');
-  const [captchaCode, setCaptchaCode] = useState('');
-  const [captchaSvg, setCaptchaSvg] = useState('');
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [captchaId, setCaptchaId] = useState("");
+  const [captchaCode, setCaptchaCode] = useState("");
+  const [captchaSvg, setCaptchaSvg] = useState("");
   const [captchaLoading, setCaptchaLoading] = useState(false);
   const navigate = useNavigate();
   const { setUser } = useAuth();
@@ -25,9 +26,9 @@ export default function LoginPage() {
       const res = await getCaptcha();
       setCaptchaId(res.captchaId);
       setCaptchaSvg(res.svg);
-      setCaptchaCode('');
+      setCaptchaCode("");
     } catch {
-      toast.error('验证码加载失败');
+      toast.error("验证码加载失败");
     } finally {
       setCaptchaLoading(false);
     }
@@ -40,17 +41,17 @@ export default function LoginPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!captchaCode.trim()) {
-      toast.error('请输入验证码');
+      toast.error("请输入验证码");
       return;
     }
     setLoading(true);
     try {
       const res = await login({ username, password, captchaId, captchaCode });
-      localStorage.setItem('token', res.token);
-      localStorage.setItem('user', JSON.stringify(res.user));
+      localStorage.setItem("token", res.token);
+      localStorage.setItem("user", JSON.stringify(res.user));
       setUser(res.user);
-      toast.success('登录成功');
-      navigate('/');
+      toast.success("登录成功");
+      navigate("/");
     } catch {
       // 登录失败刷新验证码（错误 toast 已在 axios 拦截器中处理）
       fetchCaptcha();
@@ -125,7 +126,7 @@ export default function LoginPage() {
                 onClick={fetchCaptcha}
                 disabled={captchaLoading}
               >
-                <RefreshCw size={16} className={captchaLoading ? 'animate-spin' : ''} />
+                <RefreshCw size={16} className={captchaLoading ? "animate-spin" : ""} />
               </Button>
               <Input
                 id="captcha"
@@ -140,13 +141,11 @@ export default function LoginPage() {
           </div>
 
           <Button type="submit" className="w-full" size="lg" disabled={loading}>
-            {loading ? '登录中...' : '登录'}
+            {loading ? "登录中..." : "登录"}
           </Button>
         </form>
 
-        <p className="mt-8 text-center text-xs text-zinc-400">
-          Luckytask v1.0
-        </p>
+        <p className="mt-8 text-center text-xs text-zinc-400">Luckytask v1.0</p>
       </div>
     </div>
   );

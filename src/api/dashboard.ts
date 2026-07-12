@@ -1,4 +1,4 @@
-import client from './client';
+import client from "./client";
 
 export interface DashboardData {
   greeting: string;
@@ -63,5 +63,5 @@ export interface DashboardData {
 }
 
 export function getDashboard() {
-  return client.get<any, DashboardData>('/dashboard');
+  return client.get<any, DashboardData>("/dashboard");
 }

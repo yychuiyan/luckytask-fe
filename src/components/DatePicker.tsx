@@ -1,9 +1,10 @@
-import { useState } from 'react';
-import dayjs from 'dayjs';
-import { ChevronDownIcon, X } from 'lucide-react';
-import { Button } from './ui/button';
-import { Calendar } from './ui/calendar';
-import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
+import dayjs from "dayjs";
+import { ChevronDownIcon, X } from "lucide-react";
+import { useState } from "react";
+
+import { Button } from "./ui/button";
+import { Calendar } from "./ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
 
 interface DatePickerProps {
   value: string;
@@ -11,7 +12,7 @@ interface DatePickerProps {
   placeholder?: string;
 }
 
-export default function DatePicker({ value, onChange, placeholder = '选择日期' }: DatePickerProps) {
+export default function DatePicker({ value, onChange, placeholder = "选择日期" }: DatePickerProps) {
   const [open, setOpen] = useState(false);
 
   const d = value ? dayjs(value) : null;
@@ -20,13 +21,8 @@ export default function DatePicker({ value, onChange, placeholder = '选择日�
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button
-          variant="outline"
-          className="h-10 w-full justify-between font-normal focus:ring-0"
-        >
-          <span className={!value ? 'text-zinc-400' : ''}>
-            {value || placeholder}
-          </span>
+        <Button variant="outline" className="h-10 w-full justify-between font-normal focus:ring-0">
+          <span className={!value ? "text-zinc-400" : ""}>{value || placeholder}</span>
           <div className="flex items-center gap-1">
             {value && (
               <X
@@ -34,7 +30,7 @@ export default function DatePicker({ value, onChange, placeholder = '选择日�
                 className="text-zinc-400 hover:text-zinc-600"
                 onClick={(e) => {
                   e.stopPropagation();
-                  onChange('');
+                  onChange("");
                 }}
               />
             )}
@@ -49,7 +45,7 @@ export default function DatePicker({ value, onChange, placeholder = '选择日�
           captionLayout="dropdown"
           onSelect={(date) => {
             if (date) {
-              onChange(dayjs(date).format('YYYY-MM-DD'));
+              onChange(dayjs(date).format("YYYY-MM-DD"));
             }
             setOpen(false);
           }}

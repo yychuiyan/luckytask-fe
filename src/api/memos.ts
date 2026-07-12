@@ -1,5 +1,5 @@
-import client from './client';
-import type { Paginated } from './client';
+import type { Paginated } from "./client";
+import client from "./client";
 
 export interface Memo {
   id: number;
@@ -18,16 +18,21 @@ export interface FolderInfo {
   count: number;
 }
 
-export function getMemos(params?: { folder?: string; keyword?: string; page?: number; pageSize?: number }) {
-  return client.get<any, Paginated<Memo>>('/memos', { params });
+export function getMemos(params?: {
+  folder?: string;
+  keyword?: string;
+  page?: number;
+  pageSize?: number;
+}) {
+  return client.get<any, Paginated<Memo>>("/memos", { params });
 }
 
 export function getFolders() {
-  return client.get<any, FolderInfo[]>('/memos/folders');
+  return client.get<any, FolderInfo[]>("/memos/folders");
 }
 
 export function createMemo(data: Partial<Memo>) {
-  return client.post<any, Memo>('/memos', data);
+  return client.post<any, Memo>("/memos", data);
 }
 
 export function updateMemo(id: number, data: Partial<Memo>) {

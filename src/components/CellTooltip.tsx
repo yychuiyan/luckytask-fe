@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback, type ReactNode } from 'react';
+import { type ReactNode, useCallback, useRef, useState } from "react";
 
 interface CellTooltipProps {
   content: string | null | undefined;
@@ -11,7 +11,12 @@ interface CellTooltipProps {
  * Lightweight hover tooltip for table cells with truncated text.
  * Only shows tooltip when content overflows.
  */
-export default function CellTooltip({ content, children, className = '', maxWidth }: CellTooltipProps) {
+export default function CellTooltip({
+  content,
+  children,
+  className = "",
+  maxWidth,
+}: CellTooltipProps) {
   const [show, setShow] = useState(false);
   const [position, setPosition] = useState({ x: 0, y: 0 });
   const cellRef = useRef<HTMLDivElement>(null);
@@ -54,7 +59,7 @@ export default function CellTooltip({ content, children, className = '', maxWidt
           style={{
             left: position.x,
             top: position.y,
-            transform: 'translate(-50%, -100%)',
+            transform: "translate(-50%, -100%)",
           }}
         >
           {content}

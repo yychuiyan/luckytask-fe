@@ -1,13 +1,33 @@
-import { useState, useEffect, useCallback } from 'react';
-import { useLocation } from 'react-router-dom';
-import { getTodos, createTodo, updateTodo, deleteTodo } from '../api/todos';
-import { getTasks, type TodoItem } from '../api/tasks';
-import { Button } from '../components/ui/button';
-import { Input } from '../components/ui/input';
-import { Textarea } from '../components/ui/textarea';
-import { Badge } from '../components/ui/badge';
-import { Checkbox } from '../components/ui/checkbox';
-import { Label } from '../components/ui/label';
+import { Clock, ListChecks, Pencil, Plus, Trash2 } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
+
+import { getTasks, type TodoItem } from "../api/tasks";
+import { createTodo, deleteTodo, getTodos, updateTodo } from "../api/todos";
+import CellTooltip from "../components/CellTooltip";
+import DatePicker from "../components/DatePicker";
+import TodoBoardView from "../components/TodoBoardView";
+import { Badge } from "../components/ui/badge";
+import { Button } from "../components/ui/button";
+import { Checkbox } from "../components/ui/checkbox";
+import { ConfirmDialog } from "../components/ui/confirm-dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "../components/ui/dialog";
+import { Input } from "../components/ui/input";
+import { Label } from "../components/ui/label";
+import { Popover, PopoverContent, PopoverTrigger } from "../components/ui/popover";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "../components/ui/select";
 import {
   Table,
   TableBody,
@@ -15,126 +35,24 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from '../components/ui/table';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '../components/ui/select';
-import { Popover, PopoverContent, PopoverTrigger } from '../components/ui/popover';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from '../components/ui/dialog';
-import { ConfirmDialog } from '../components/ui/confirm-dialog';
-import { Plus, Pencil, Trash2, Clock, ListChecks } from 'lucide-react';
-import CellTooltip from '../components/CellTooltip';
-import TodoBoardView from '../components/TodoBoardView';
-import DatePicker from '../components/DatePicker';
-import dayjs from 'dayjs';
-
-const TODO_STATUS: Record<string, { color: string; label: string }> = {
-  pending: {
-    color: 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300',
-    label: '待开始',
-  },
-  in_progress: {
-    color: 'bg-blue-100 text-blue-700 dark:bg-blue-950/50 dark:text-blue-400',
-    label: '进行中',
-  },
-  done: {
-    color: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400',
-    label: '已完成',
-  },
-  cancelled: {
-    color: 'bg-zinc-100 text-zinc-400 dark:bg-zinc-800 dark:text-zinc-500',
-    label: '已取消',
-  },
-  overdue: {
-    color: 'bg-red-100 text-red-700 dark:bg-red-950/50 dark:text-red-400',
-    label: '已延期',
-  },
-};
-
-const PRIORITY_CONFIG: Record<string, { color: string; bg: string; label: string }> = {
-  urgent_important: {
-    color: 'text-red-700 dark:text-red-400',
-    bg: 'bg-red-100 dark:bg-red-950/30',
-    label: '重要紧急',
-  },
-  not_urgent_important: {
-    color: 'text-orange-700 dark:text-orange-400',
-    bg: 'bg-orange-100 dark:bg-orange-950/30',
-    label: '重要不紧急',
-  },
-  urgent_not_important: {
-    color: 'text-yellow-700 dark:text-yellow-400',
-    bg: 'bg-yellow-100 dark:bg-yellow-950/30',
-    label: '紧急不重要',
-  },
-  not_urgent_not_important: {
-    color: 'text-zinc-600 dark:text-zinc-400',
-    bg: 'bg-zinc-100 dark:bg-zinc-800',
-    label: '不重要不紧急',
-  },
-};
-
-function computePeriod(
-  startDate: string | null,
-  endDate: string | null
-): { text: string; color: string } | null {
-  if (!startDate || !endDate) return null;
-  const start = dayjs(startDate);
-  const end = dayjs(endDate);
-  const totalDays = end.diff(start, 'day') + 1;
-  if (totalDays <= 0) return { text: '异常', color: 'text-red-500' };
-  const years = Math.floor(totalDays / 365);
-  const remainingAfterYears = totalDays % 365;
-  const months = Math.floor(remainingAfterYears / 30);
-  const days = remainingAfterYears % 30;
-  const parts: string[] = [];
-  if (years > 0) parts.push(`${years}年`);
-  if (months > 0) parts.push(`${months}月`);
-  if (days > 0) parts.push(`${days}天`);
-  return { text: parts.join('') || `${totalDays}天`, color: 'text-zinc-500 dark:text-zinc-400' };
-}
+} from "../components/ui/table";
+import { Textarea } from "../components/ui/textarea";
+import { PRIORITY_CONFIG, TODO_STATUS } from "../lib/constants";
+import { computePeriod, getRemainingDays, isTodoOverdue } from "../lib/date-utils";
 
 const STATUS_FILTERS = [
-  { key: 'all', label: '全部' },
-  { key: 'pending', label: '待开始' },
-  { key: 'in_progress', label: '进行中' },
-  { key: 'done', label: '已完成' },
-  { key: 'cancelled', label: '已取消' },
-  { key: 'overdue', label: '已延期' },
+  { key: "all", label: "全部" },
+  { key: "pending", label: "待开始" },
+  { key: "in_progress", label: "进行中" },
+  { key: "done", label: "已完成" },
+  { key: "cancelled", label: "已取消" },
+  { key: "overdue", label: "已延期" },
 ] as const;
-
-function isOverdue(todo: TodoItem) {
-  return (
-    todo.dueDate &&
-    dayjs(todo.dueDate).isBefore(dayjs().startOf('day')) &&
-    todo.status !== 'done' &&
-    todo.status !== 'cancelled'
-  );
-}
-
-function getRemainingDays(todo: TodoItem): { text: string; overdue: boolean } | null {
-  if (!todo.dueDate) return null;
-  const days = dayjs(todo.dueDate).diff(dayjs().startOf('day'), 'day');
-  if (todo.status === 'done' || todo.status === 'cancelled') return { text: '—', overdue: false };
-  if (days < 0) return { text: `逾期${Math.abs(days)}天`, overdue: true };
-  if (days === 0) return { text: '今天', overdue: false };
-  return { text: `剩${days}天`, overdue: false };
-}
 
 export default function TodoListPage() {
   const [todos, setTodos] = useState<TodoItem[]>([]);
   const [loading, setLoading] = useState(false);
-  const [statusFilter, setStatusFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState("all");
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
   const PAGE_SIZE = 15;
@@ -144,7 +62,7 @@ export default function TodoListPage() {
     setPage(1);
   }, [statusFilter]);
   const location = useLocation();
-  const viewMode = location.pathname === '/todos/board' ? 'board' : 'list';
+  const viewMode = location.pathname === "/todos/board" ? "board" : "list";
   const [taskOptions, setTaskOptions] = useState<{ label: string; value: string }[]>([]);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -152,28 +70,28 @@ export default function TodoListPage() {
   const [deletePopoverId, setDeletePopoverId] = useState<number | null>(null);
   const [batchDeleteOpen, setBatchDeleteOpen] = useState(false);
   const [form, setForm] = useState({
-    title: '',
-    status: 'pending',
-    taskId: '',
-    startDate: '',
-    dueDate: '',
-    remark: '',
+    title: "",
+    status: "pending",
+    taskId: "",
+    startDate: "",
+    dueDate: "",
+    remark: "",
   });
 
   const fetchTodos = useCallback(async () => {
     setLoading(true);
     try {
       // 已延期是前端计算状态，需要取全量再过滤
-      if (statusFilter === 'overdue') {
+      if (statusFilter === "overdue") {
         const data = await getTodos({ pageSize: 9999 });
-        const filtered = data.items.filter(t => isOverdue(t));
+        const filtered = data.items.filter((t) => isTodoOverdue(t.dueDate, t.status));
         // 前端分页
         const start = (page - 1) * PAGE_SIZE;
         setTodos(filtered.slice(start, start + PAGE_SIZE));
         setTotal(filtered.length);
       } else {
         const data = await getTodos({
-          status: statusFilter !== 'all' ? statusFilter as any : undefined,
+          status: statusFilter !== "all" ? statusFilter : undefined,
           page,
           pageSize: PAGE_SIZE,
         });
@@ -185,13 +103,13 @@ export default function TodoListPage() {
     }
   }, [statusFilter, page]);
 
-  const fetchTasks = async () => {
+  const fetchTasks = useCallback(async () => {
     const tasks = await getTasks({ pageSize: 9999 });
     setTaskOptions([
-      { label: '全部任务', value: 'all' },
-      ...tasks.items.map(t => ({ label: t.title, value: String(t.id) })),
+      { label: "全部任务", value: "all" },
+      ...tasks.items.map((t) => ({ label: t.title, value: String(t.id) })),
     ]);
-  };
+  }, []);
 
   useEffect(() => {
     fetchTodos();
@@ -200,15 +118,15 @@ export default function TodoListPage() {
 
   const stats = {
     total: todos.length,
-    pending: todos.filter(t => t.status === 'pending').length,
-    inProgress: todos.filter(t => t.status === 'in_progress').length,
-    done: todos.filter(t => t.status === 'done').length,
-    cancelled: todos.filter(t => t.status === 'cancelled').length,
-    overdue: todos.filter(t => isOverdue(t)).length,
+    pending: todos.filter((t) => t.status === "pending").length,
+    inProgress: todos.filter((t) => t.status === "in_progress").length,
+    done: todos.filter((t) => t.status === "done").length,
+    cancelled: todos.filter((t) => t.status === "cancelled").length,
+    overdue: todos.filter((t) => isTodoOverdue(t.dueDate, t.status)).length,
   };
 
   const toggleSelect = (id: number) => {
-    setSelectedIds(prev => {
+    setSelectedIds((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
       else next.add(id);
@@ -220,7 +138,7 @@ export default function TodoListPage() {
     if (selectedIds.size === todos.length) {
       setSelectedIds(new Set());
     } else {
-      setSelectedIds(new Set(todos.map(t => t.id)));
+      setSelectedIds(new Set(todos.map((t) => t.id)));
     }
   };
 
@@ -230,20 +148,29 @@ export default function TodoListPage() {
   };
 
   const handleDelete = async (id: number) => {
-    await deleteTodo(id);
-    setSelectedIds(prev => {
+    // 乐观删除：先从列表移除，失败时恢复
+    const prevTodos = todos;
+    setTodos((prev) => prev.filter((t) => t.id !== id));
+    setSelectedIds((prev) => {
       const n = new Set(prev);
       n.delete(id);
       return n;
     });
-    fetchTodos();
+    try {
+      await deleteTodo(id);
+    } catch {
+      setTodos(prevTodos);
+      fetchTodos();
+    }
   };
 
   const quickStatusChange = async (todo: TodoItem, newStatus: string) => {
     // 乐观更新，避免列表抖动
-    setTodos(prev => prev.map(t => t.id === todo.id ? { ...t, status: newStatus as TodoItem['status'] } : t));
+    setTodos((prev) =>
+      prev.map((t) => (t.id === todo.id ? { ...t, status: newStatus as TodoItem["status"] } : t)),
+    );
     try {
-      await updateTodo(todo.id, { status: newStatus as TodoItem['status'] });
+      await updateTodo(todo.id, { status: newStatus as TodoItem["status"] });
     } catch {
       fetchTodos(); // 失败时回滚
     }
@@ -251,7 +178,7 @@ export default function TodoListPage() {
 
   const openCreate = () => {
     setEditingId(null);
-    setForm({ title: '', status: 'pending', taskId: '', startDate: '', dueDate: '', remark: '' });
+    setForm({ title: "", status: "pending", taskId: "", startDate: "", dueDate: "", remark: "" });
     setDialogOpen(true);
   };
 
@@ -260,10 +187,10 @@ export default function TodoListPage() {
     setForm({
       title: todo.title,
       status: todo.status,
-      taskId: todo.taskId ? String(todo.taskId) : '',
-      startDate: todo.startDate || '',
-      dueDate: todo.dueDate || '',
-      remark: todo.remark || '',
+      taskId: todo.taskId ? String(todo.taskId) : "",
+      startDate: todo.startDate || "",
+      dueDate: todo.dueDate || "",
+      remark: todo.remark || "",
     });
     setDialogOpen(true);
   };
@@ -272,12 +199,12 @@ export default function TodoListPage() {
     if (!form.title.trim()) return;
     const payload = {
       title: form.title.trim(),
-      status: form.status as TodoItem['status'],
+      status: form.status as TodoItem["status"],
       taskId: form.taskId ? Number(form.taskId) : undefined,
       startDate: form.startDate || null,
       dueDate: form.dueDate || null,
       remark: form.remark || null,
-    } as any;
+    };
 
     if (editingId) {
       await updateTodo(editingId, payload);
@@ -288,32 +215,13 @@ export default function TodoListPage() {
     fetchTodos();
   };
 
-  // 计算待办周期：截止日期 - 开始日期
-  const todoPeriod = (() => {
-    if (!form.startDate || !form.dueDate) return null;
-    const start = dayjs(form.startDate);
-    const end = dayjs(form.dueDate);
-    const totalDays = end.diff(start, 'day') + 1;
-    if (totalDays <= 0) return { text: '日期异常', color: 'text-red-500' };
-
-    const years = Math.floor(totalDays / 365);
-    const remainingAfterYears = totalDays % 365;
-    const months = Math.floor(remainingAfterYears / 30);
-    const days = remainingAfterYears % 30;
-
-    const parts: string[] = [];
-    if (years > 0) parts.push(`${years}年`);
-    if (months > 0) parts.push(`${months}月`);
-    if (days > 0) parts.push(`${days}天`);
-
-    return { text: parts.join('') || `${totalDays}天`, color: 'text-zinc-600 dark:text-zinc-400' };
-  })();
+  const todoPeriod = computePeriod(form.startDate || null, form.dueDate || null);
 
   const renderRow = (todo: TodoItem, _index: number) => {
-    const overdue = isOverdue(todo);
+    void _index;
+    const overdue = isTodoOverdue(todo.dueDate, todo.status);
     const period = computePeriod(todo.startDate || null, todo.dueDate || null);
-    const remaining = getRemainingDays(todo);
-    // @ts-ignore task comes from relations
+    const remaining = getRemainingDays(todo.dueDate, todo.status);
     const task = todo.task;
     const priorityCfg = task?.priority ? PRIORITY_CONFIG[task.priority] : null;
 
@@ -335,9 +243,7 @@ export default function TodoListPage() {
         {/* 待办事项 */}
         <TableCell className="py-3 w-[120px]">
           <CellTooltip content={todo.title}>
-            <span
-              className="text-sm font-medium text-zinc-800 dark:text-zinc-100"
-            >
+            <span className="text-sm font-medium text-zinc-800 dark:text-zinc-100">
               {todo.title}
             </span>
           </CellTooltip>
@@ -345,31 +251,33 @@ export default function TodoListPage() {
 
         {/* 待办状态 */}
         <TableCell className="py-3 w-[72px]">
-          <Select value={todo.status} onValueChange={v => quickStatusChange(todo, v)}>
+          <Select value={todo.status} onValueChange={(v) => quickStatusChange(todo, v)}>
             <SelectTrigger className="h-7 w-full border-0 bg-transparent hover:bg-zinc-100 dark:hover:bg-zinc-700/50 rounded px-1.5 -ml-1.5 p-0 focus:ring-0 text-[11px] font-medium whitespace-nowrap transition-colors text-left">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {Object.entries(TODO_STATUS).filter(([k]) => k !== 'overdue').map(([k, v]) => (
-                <SelectItem key={k} value={k}>
-                  <span className="flex items-center gap-2 text-xs">
-                    <span
-                      className={`block h-2 w-2 rounded-full ${
-                        k === 'pending'
-                          ? 'bg-amber-500'
-                          : k === 'in_progress'
-                            ? 'bg-blue-500'
-                            : k === 'done'
-                              ? 'bg-emerald-500'
-                              : k === 'overdue'
-                                ? 'bg-red-500'
-                                : 'bg-zinc-400'
-                      }`}
-                    />
-                    {v.label}
-                  </span>
-                </SelectItem>
-              ))}
+              {Object.entries(TODO_STATUS)
+                .filter(([k]) => k !== "overdue")
+                .map(([k, v]) => (
+                  <SelectItem key={k} value={k}>
+                    <span className="flex items-center gap-2 text-xs">
+                      <span
+                        className={`block h-2 w-2 rounded-full ${
+                          k === "pending"
+                            ? "bg-amber-500"
+                            : k === "in_progress"
+                              ? "bg-blue-500"
+                              : k === "done"
+                                ? "bg-emerald-500"
+                                : k === "overdue"
+                                  ? "bg-red-500"
+                                  : "bg-zinc-400"
+                        }`}
+                      />
+                      {v.label}
+                    </span>
+                  </SelectItem>
+                ))}
             </SelectContent>
           </Select>
         </TableCell>
@@ -408,7 +316,7 @@ export default function TodoListPage() {
         <TableCell className="py-3 w-[72px] whitespace-nowrap">
           {todo.dueDate ? (
             <span
-              className={`text-xs tabular-nums ${overdue ? 'text-red-500 font-medium' : 'text-zinc-600 dark:text-zinc-400'}`}
+              className={`text-xs tabular-nums ${overdue ? "text-red-500 font-medium" : "text-zinc-600 dark:text-zinc-400"}`}
             >
               {todo.dueDate}
             </span>
@@ -432,7 +340,7 @@ export default function TodoListPage() {
         <TableCell className="py-3 w-[64px] whitespace-nowrap">
           {remaining ? (
             <span
-              className={`text-xs font-semibold tabular-nums ${remaining.overdue ? 'text-red-500' : 'text-zinc-600 dark:text-zinc-400'}`}
+              className={`text-xs font-semibold tabular-nums ${remaining.overdue ? "text-red-500" : "text-zinc-600 dark:text-zinc-400"}`}
             >
               {remaining.text}
             </span>
@@ -450,7 +358,10 @@ export default function TodoListPage() {
 
         {/* 操作 */}
         <TableCell className="py-3 w-10">
-          <Popover open={deletePopoverId === todo.id} onOpenChange={(v) => setDeletePopoverId(v ? todo.id : null)}>
+          <Popover
+            open={deletePopoverId === todo.id}
+            onOpenChange={(v) => setDeletePopoverId(v ? todo.id : null)}
+          >
             <PopoverTrigger asChild>
               <Button
                 variant="ghost"
@@ -466,7 +377,14 @@ export default function TodoListPage() {
                 <Button variant="outline" size="sm" onClick={() => setDeletePopoverId(null)}>
                   取消
                 </Button>
-                <Button variant="destructive" size="sm" onClick={() => { handleDelete(todo.id); setDeletePopoverId(null); }}>
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  onClick={() => {
+                    handleDelete(todo.id);
+                    setDeletePopoverId(null);
+                  }}
+                >
                   删除
                 </Button>
               </div>
@@ -493,7 +411,7 @@ export default function TodoListPage() {
           </div>
           <p className="text-sm text-zinc-400 dark:text-zinc-500">暂无待办事项</p>
           <p className="text-xs text-zinc-300 dark:text-zinc-600 mt-1">
-            {statusFilter !== 'all' ? '试试切换筛选条件' : '点击快捷操作新建待办'}
+            {statusFilter !== "all" ? "试试切换筛选条件" : "点击快捷操作新建待办"}
           </p>
         </div>
       );
@@ -505,18 +423,41 @@ export default function TodoListPage() {
             <TableHeader>
               <TableRow className="hover:bg-transparent border-b-2 border-zinc-200 dark:border-zinc-700 bg-zinc-50/80 dark:bg-zinc-800/80">
                 <TableHead className="py-3 w-[20px]">
-                  <Checkbox checked={todos.length > 0 && selectedIds.size === todos.length} onCheckedChange={toggleSelectAll} />
+                  <Checkbox
+                    checked={todos.length > 0 && selectedIds.size === todos.length}
+                    onCheckedChange={toggleSelectAll}
+                  />
                 </TableHead>
-                <TableHead className="w-[120px] py-3 text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 whitespace-nowrap uppercase tracking-wide">待办名称</TableHead>
-                <TableHead className="w-[72px] py-3 text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 whitespace-nowrap uppercase tracking-wide">待办状态</TableHead>
-                <TableHead className="w-[70px] py-3 text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 whitespace-nowrap uppercase tracking-wide">所属任务</TableHead>
-                <TableHead className="w-[50px] py-3 text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 whitespace-nowrap uppercase tracking-wide">紧急程度</TableHead>
-                <TableHead className="w-[80px] py-3 text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 whitespace-nowrap uppercase tracking-wide">任务结束日期</TableHead>
-                <TableHead className="w-[72px] py-3 text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 whitespace-nowrap uppercase tracking-wide">开始日期</TableHead>
-                <TableHead className="w-[72px] py-3 text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 whitespace-nowrap uppercase tracking-wide">结束日期</TableHead>
-                <TableHead className="w-[72px] py-3 text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 whitespace-nowrap uppercase tracking-wide">待办周期</TableHead>
-                <TableHead className="w-[64px] py-3 text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 whitespace-nowrap uppercase tracking-wide">剩余天数</TableHead>
-                <TableHead className="w-[70px] py-3 text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 whitespace-nowrap uppercase tracking-wide">备注</TableHead>
+                <TableHead className="w-[120px] py-3 text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 whitespace-nowrap uppercase tracking-wide">
+                  待办名称
+                </TableHead>
+                <TableHead className="w-[72px] py-3 text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 whitespace-nowrap uppercase tracking-wide">
+                  待办状态
+                </TableHead>
+                <TableHead className="w-[70px] py-3 text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 whitespace-nowrap uppercase tracking-wide">
+                  所属任务
+                </TableHead>
+                <TableHead className="w-[50px] py-3 text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 whitespace-nowrap uppercase tracking-wide">
+                  紧急程度
+                </TableHead>
+                <TableHead className="w-[80px] py-3 text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 whitespace-nowrap uppercase tracking-wide">
+                  任务结束日期
+                </TableHead>
+                <TableHead className="w-[72px] py-3 text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 whitespace-nowrap uppercase tracking-wide">
+                  开始日期
+                </TableHead>
+                <TableHead className="w-[72px] py-3 text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 whitespace-nowrap uppercase tracking-wide">
+                  结束日期
+                </TableHead>
+                <TableHead className="w-[72px] py-3 text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 whitespace-nowrap uppercase tracking-wide">
+                  待办周期
+                </TableHead>
+                <TableHead className="w-[64px] py-3 text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 whitespace-nowrap uppercase tracking-wide">
+                  剩余天数
+                </TableHead>
+                <TableHead className="w-[70px] py-3 text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 whitespace-nowrap uppercase tracking-wide">
+                  备注
+                </TableHead>
                 <TableHead className="w-10 py-3" />
               </TableRow>
             </TableHeader>
@@ -525,7 +466,9 @@ export default function TodoListPage() {
         </div>
         <div className="flex items-center justify-between px-5 py-3 border-t border-zinc-100 dark:border-zinc-700/40 text-xs text-zinc-400 dark:text-zinc-500 bg-zinc-50/50 dark:bg-zinc-800/30 rounded-b-2xl">
           <div className="flex items-center gap-3">
-            <span>共 <span className="font-semibold text-zinc-600 dark:text-zinc-300">{total}</span> 项</span>
+            <span>
+              共 <span className="font-semibold text-zinc-600 dark:text-zinc-300">{total}</span> 项
+            </span>
             <span className="text-zinc-200 dark:text-zinc-700">|</span>
             <span>待开始 {stats.pending}</span>
             <span className="text-zinc-200 dark:text-zinc-700">|</span>
@@ -535,7 +478,9 @@ export default function TodoListPage() {
             <span className="text-zinc-200 dark:text-zinc-700">|</span>
             <span>已取消 {stats.cancelled}</span>
             <span className="text-zinc-200 dark:text-zinc-700">|</span>
-            <span className={stats.overdue > 0 ? 'text-red-500 font-medium' : ''}>已延期 {stats.overdue}</span>
+            <span className={stats.overdue > 0 ? "text-red-500 font-medium" : ""}>
+              已延期 {stats.overdue}
+            </span>
           </div>
           {/* 分页控件 */}
           {total > PAGE_SIZE && (
@@ -545,7 +490,7 @@ export default function TodoListPage() {
                 size="sm"
                 className="h-7 px-2 text-xs"
                 disabled={page <= 1}
-                onClick={() => setPage(p => p - 1)}
+                onClick={() => setPage((p) => p - 1)}
               >
                 上一页
               </Button>
@@ -557,7 +502,7 @@ export default function TodoListPage() {
                 size="sm"
                 className="h-7 px-2 text-xs"
                 disabled={page >= Math.ceil(total / PAGE_SIZE)}
-                onClick={() => setPage(p => p + 1)}
+                onClick={() => setPage((p) => p + 1)}
               >
                 下一页
               </Button>
@@ -570,7 +515,7 @@ export default function TodoListPage() {
 
   return (
     <>
-    <div className="space-y-6">
+      <div className="space-y-6">
         {/* Title bar */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -578,11 +523,13 @@ export default function TodoListPage() {
               <ListChecks size={18} className="text-blue-500" />
             </div>
             <div>
-              <h3 className="text-base font-semibold text-zinc-800 dark:text-zinc-200">{viewMode === 'board' ? '待办看板' : '待办事项'}</h3>
+              <h3 className="text-base font-semibold text-zinc-800 dark:text-zinc-200">
+                {viewMode === "board" ? "待办看板" : "待办事项"}
+              </h3>
               <p className="text-xs text-zinc-400 dark:text-zinc-500">{total} 项待办</p>
             </div>
           </div>
-          {viewMode === 'board' && (
+          {viewMode === "board" && (
             <Button onClick={openCreate} size="sm" className="gap-1.5 text-xs">
               <Plus size={14} />
               新建待办
@@ -596,24 +543,23 @@ export default function TodoListPage() {
           <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 border-b border-zinc-50 dark:border-zinc-800">
             <div className="flex flex-wrap items-center gap-3">
               {/* Segmented status filter — only in list view */}
-              {viewMode === 'list' && (
-              <div className="flex rounded-lg border border-zinc-200 dark:border-zinc-700 p-0.5 bg-zinc-50 dark:bg-zinc-800">
-                {STATUS_FILTERS.map(f => (
-                  <button
-                    key={f.key}
-                    onClick={() => setStatusFilter(f.key)}
-                    className={`px-3 py-1.5 text-xs rounded-md transition-all font-medium cursor-pointer ${
-                      statusFilter === f.key
-                        ? 'bg-white dark:bg-zinc-700 shadow-sm text-zinc-900 dark:text-zinc-100'
-                        : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-700/50'
-                    }`}
-                  >
-                    {f.label}
-                  </button>
-                ))}
-              </div>
+              {viewMode === "list" && (
+                <div className="flex rounded-lg border border-zinc-200 dark:border-zinc-700 p-0.5 bg-zinc-50 dark:bg-zinc-800">
+                  {STATUS_FILTERS.map((f) => (
+                    <button
+                      key={f.key}
+                      onClick={() => setStatusFilter(f.key)}
+                      className={`px-3 py-1.5 text-xs rounded-md transition-all font-medium cursor-pointer ${
+                        statusFilter === f.key
+                          ? "bg-white dark:bg-zinc-700 shadow-sm text-zinc-900 dark:text-zinc-100"
+                          : "text-zinc-500 dark:text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-700/50"
+                      }`}
+                    >
+                      {f.label}
+                    </button>
+                  ))}
+                </div>
               )}
-
             </div>
 
             <div className="flex items-center gap-2">
@@ -628,7 +574,7 @@ export default function TodoListPage() {
                   删除选中 ({selectedIds.size})
                 </Button>
               )}
-              {viewMode === 'list' && (
+              {viewMode === "list" && (
                 <Button onClick={openCreate} size="sm" className="gap-1.5 text-xs">
                   <Plus size={14} />
                   新建待办
@@ -638,25 +584,25 @@ export default function TodoListPage() {
           </div>
 
           {/* List View */}
-          {viewMode === 'list' && renderListContent()}
+          {viewMode === "list" && renderListContent()}
 
           {/* Board view */}
-          {viewMode === 'board' && (
-            <TodoBoardView
-              onStatusChange={quickStatusChange}
-              onDoubleClick={openEdit}
-            />
+          {viewMode === "board" && (
+            <TodoBoardView onStatusChange={quickStatusChange} onDoubleClick={openEdit} />
           )}
         </div>
       </div>
 
       {/* Create / Edit Dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-w-[95vw] sm:max-w-lg lg:max-w-xl data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%] duration-300" onOpenAutoFocus={editingId ? (e) => e.preventDefault() : undefined}>
+        <DialogContent
+          className="max-w-[95vw] sm:max-w-lg lg:max-w-xl data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%] duration-300"
+          onOpenAutoFocus={editingId ? (e) => e.preventDefault() : undefined}
+        >
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <div
-                className={`flex h-7 w-7 items-center justify-center rounded-lg ${editingId ? 'bg-amber-50 dark:bg-amber-950/50' : 'bg-blue-50 dark:bg-blue-950/50'}`}
+                className={`flex h-7 w-7 items-center justify-center rounded-lg ${editingId ? "bg-amber-50 dark:bg-amber-950/50" : "bg-blue-50 dark:bg-blue-950/50"}`}
               >
                 {editingId ? (
                   <Pencil size={14} className="text-amber-500" />
@@ -664,7 +610,7 @@ export default function TodoListPage() {
                   <Plus size={14} className="text-blue-500" />
                 )}
               </div>
-              {editingId ? '编辑待办' : '新建待办'}
+              {editingId ? "编辑待办" : "新建待办"}
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-2">
@@ -675,9 +621,10 @@ export default function TodoListPage() {
               </Label>
               <Input
                 value={form.title}
-                onChange={e => setForm({ ...form, title: e.target.value })}
+                onChange={(e) => setForm({ ...form, title: e.target.value })}
                 placeholder="输入待办信息..."
-                className="h-10 text-sm focus:ring-0"                onKeyDown={e => e.key === 'Enter' && handleSubmit()}
+                className="h-10 text-sm focus:ring-0"
+                onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
               />
             </div>
 
@@ -687,7 +634,7 @@ export default function TodoListPage() {
                 <Label className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
                   待办状态
                 </Label>
-                <Select value={form.status} onValueChange={v => setForm({ ...form, status: v })}>
+                <Select value={form.status} onValueChange={(v) => setForm({ ...form, status: v })}>
                   <SelectTrigger className="h-10 text-sm focus:ring-0">
                     <SelectValue />
                   </SelectTrigger>
@@ -713,15 +660,15 @@ export default function TodoListPage() {
                 <Label className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
                   所属任务
                 </Label>
-                <Select value={form.taskId} onValueChange={v => setForm({ ...form, taskId: v })}>
+                <Select value={form.taskId} onValueChange={(v) => setForm({ ...form, taskId: v })}>
                   <SelectTrigger className="h-10 text-sm focus:ring-0">
                     <SelectValue placeholder="不关联" />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="">不关联</SelectItem>
                     {taskOptions
-                      .filter(o => o.value !== 'all')
-                      .map(o => (
+                      .filter((o) => o.value !== "all")
+                      .map((o) => (
                         <SelectItem key={o.value} value={o.value}>
                           {o.label}
                         </SelectItem>
@@ -738,11 +685,21 @@ export default function TodoListPage() {
               </Label>
               <div className="flex items-center gap-2">
                 <div className="flex-1 min-w-0">
-                  <DatePicker value={form.startDate} onChange={v => setForm({ ...form, startDate: v })} placeholder="开始日期" />
+                  <DatePicker
+                    value={form.startDate}
+                    onChange={(v) => setForm({ ...form, startDate: v })}
+                    placeholder="开始日期"
+                  />
                 </div>
-                <span className="shrink-0 text-zinc-300 dark:text-zinc-600 text-sm font-medium">至</span>
+                <span className="shrink-0 text-zinc-300 dark:text-zinc-600 text-sm font-medium">
+                  至
+                </span>
                 <div className="flex-1 min-w-0">
-                  <DatePicker value={form.dueDate} onChange={v => setForm({ ...form, dueDate: v })} placeholder="截止日期" />
+                  <DatePicker
+                    value={form.dueDate}
+                    onChange={(v) => setForm({ ...form, dueDate: v })}
+                    placeholder="截止日期"
+                  />
                 </div>
               </div>
 
@@ -770,7 +727,7 @@ export default function TodoListPage() {
               <Label className="text-xs font-medium text-zinc-500 dark:text-zinc-400">备注</Label>
               <Textarea
                 value={form.remark}
-                onChange={e => setForm({ ...form, remark: e.target.value })}
+                onChange={(e) => setForm({ ...form, remark: e.target.value })}
                 placeholder="备注信息（可选）..."
                 className="text-sm min-h-20 resize-none focus:ring-0"
                 rows={3}
@@ -808,7 +765,7 @@ export default function TodoListPage() {
         title="批量删除待办"
         description={`确定删除选中的 ${selectedIds.size} 项待办？`}
         onConfirm={async () => {
-          await Promise.all(Array.from(selectedIds).map(id => deleteTodo(id)));
+          await Promise.all(Array.from(selectedIds).map((id) => deleteTodo(id)));
           setSelectedIds(new Set());
           setBatchDeleteOpen(false);
           fetchTodos();

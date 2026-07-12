@@ -1,29 +1,31 @@
-import { useState } from 'react';
-import { Outlet, useNavigate, useLocation } from 'react-router-dom';
-import { useAuth } from '../contexts/AuthContext';
-import { useMenuConfig } from '../contexts/MenuContext';
-import { Button } from './ui/button';
-import PageLoadingBar from './PageLoadingBar';
-import { Avatar, AvatarFallback } from './ui/avatar';
+import type { LucideIcon } from "lucide-react";
+import {
+  ChevronDown,
+  FolderKanban,
+  GitBranch,
+  LayoutDashboard,
+  Lightbulb,
+  ListChecks,
+  LogOut,
+  Menu,
+  Settings,
+  User,
+} from "lucide-react";
+import { useMemo, useState } from "react";
+import { Outlet, useLocation, useNavigate } from "react-router-dom";
+
+import { useAuth } from "../contexts/AuthContext";
+import { useMenuConfig } from "../contexts/MenuContext";
+import { useDocumentTitle } from "../hooks/useDocumentTitle";
+import PageLoadingBar from "./PageLoadingBar";
+import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
+import { Button } from "./ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from './ui/dropdown-menu';
-import {
-  LayoutDashboard,
-  ListChecks,
-  FolderKanban,
-  GitBranch,
-  Settings,
-  ChevronDown,
-  Menu,
-  LogOut,
-  User,
-  Lightbulb,
-} from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
+} from "./ui/dropdown-menu";
 
 interface NavChild {
   label: string;
@@ -40,41 +42,43 @@ interface NavItem {
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { path: '/', label: '工作台', icon: LayoutDashboard },
+  { path: "/", label: "工作台", icon: LayoutDashboard },
   {
-    label: '待办管理',
+    label: "待办管理",
     icon: ListChecks,
     children: [
-      { label: '待办事项', path: '/todos/list' },
-      { label: '待办看板', path: '/todos/board' },
-      { label: '任务列表', path: '/todos/tasks' },
+      { label: "待办事项", path: "/todos/list" },
+      { label: "待办看板", path: "/todos/board" },
+      { label: "任务列表", path: "/todos/tasks" },
     ],
   },
   {
-    label: '项目管理',
+    label: "项目管理",
     icon: FolderKanban,
     children: [
-      { label: '项目列表', path: '/projects' },
-      { label: '迭代管理', path: '/projects/iterations' },
-      { label: '需求管理', path: '/projects/requirements' },
-      { label: '缺陷管理', path: '/projects/bugs' },
-      { label: '项目看板', path: '/projects/board' },
+      { label: "项目列表", path: "/projects" },
+      { label: "迭代管理", path: "/projects/iterations" },
+      { label: "需求管理", path: "/projects/requirements" },
+      { label: "缺陷管理", path: "/projects/bugs" },
+      { label: "项目看板", path: "/projects/board" },
     ],
   },
-  { path: '/repos', label: 'GitHub 仓库', icon: GitBranch },
+  { path: "/repos", label: "GitHub 仓库", icon: GitBranch },
   {
-    label: '系统设置',
+    label: "系统设置",
     icon: Settings,
     children: [
-      { label: '菜单管理', path: '/admin/menus' },
-      { label: '用户管理', path: '/admin/users' },
+      { label: "菜单管理", path: "/admin/menus" },
+      { label: "用户管理", path: "/admin/users" },
     ],
   },
 ];
 
 export default function AppLayout() {
   const [collapsed, setCollapsed] = useState(false);
-  const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set(['待办管理', '项目管理']));
+  const [expandedGroups, setExpandedGroups] = useState<Set<string>>(
+    new Set(["待办管理", "项目管理"]),
+  );
   const navigate = useNavigate();
   const location = useLocation();
   const { user, logout } = useAuth();
@@ -82,7 +86,7 @@ export default function AppLayout() {
 
   const handleLogout = () => {
     logout();
-    navigate('/login');
+    navigate("/login");
   };
 
   const toggleGroup = (label: string) => {
@@ -117,7 +121,7 @@ export default function AppLayout() {
     const item = menuConfig[configKey];
     if (item) return item.label || defaultLabel;
     // 待办管理 / 项目管理 子菜单
-    for (const parent of ['todos', 'projects']) {
+    for (const parent of ["todos", "projects"]) {
       const parentConfig = menuConfig[parent];
       if (parentConfig?.children) {
         const child = parentConfig.children[configKey];
@@ -129,34 +133,36 @@ export default function AppLayout() {
 
   // nav item → config key 映射
   const navKey = (item: NavItem) => {
-    if (item.path === '/') return 'dashboard';
-    if (item.label === '待办管理') return 'todos';
-    if (item.label === '项目管理') return 'projects';
-    if (item.path === '/repos') return 'repos';
-    if (item.label === '系统设置') return 'settings';
+    if (item.path === "/") return "dashboard";
+    if (item.label === "待办管理") return "todos";
+    if (item.label === "项目管理") return "projects";
+    if (item.path === "/repos") return "repos";
+    if (item.label === "系统设置") return "settings";
     return null;
   };
 
   // 子菜单 → config key 映射
   const childKey = (child: NavChild) => {
-    if (child.path === '/todos/list') return 'todos_list';
-    if (child.path === '/todos/board') return 'todos_board';
-    if (child.path === '/todos/tasks') return 'tasks';
-    if (child.path === '/projects') return 'projects_list';
-    if (child.path === '/projects/iterations') return 'iterations';
-    if (child.path === '/projects/requirements') return 'requirements';
-    if (child.path === '/projects/bugs') return 'bugs';
-    if (child.path === '/projects/board') return 'board';
+    if (child.path === "/todos/list") return "todos_list";
+    if (child.path === "/todos/board") return "todos_board";
+    if (child.path === "/todos/tasks") return "tasks";
+    if (child.path === "/projects") return "projects_list";
+    if (child.path === "/projects/iterations") return "iterations";
+    if (child.path === "/projects/requirements") return "requirements";
+    if (child.path === "/projects/bugs") return "bugs";
+    if (child.path === "/projects/board") return "board";
     return null;
   };
 
   // 递归查找当前激活页面标题（使用自定义名称）
   const findActiveTitle = (items: NavItem[]): string => {
     for (const item of items) {
-      if (item.path && isPathActive(item.path)) return getLabel(item.label, navKey(item) || undefined);
+      if (item.path && isPathActive(item.path))
+        return getLabel(item.label, navKey(item) || undefined);
       if (item.children) {
         for (const child of item.children) {
-          if (child.path && isPathActive(child.path)) return getLabel(child.label, childKey(child) || undefined);
+          if (child.path && isPathActive(child.path))
+            return getLabel(child.label, childKey(child) || undefined);
           if (child.children) {
             for (const grandchild of child.children) {
               if (grandchild.path && isPathActive(grandchild.path)) return grandchild.label;
@@ -165,10 +171,36 @@ export default function AppLayout() {
         }
       }
     }
-    return '';
+    return "";
   };
 
   const currentPage = findActiveTitle(NAV_ITEMS);
+  useDocumentTitle(currentPage);
+
+  // 缓存过滤后的导航项，避免每次渲染重新计算
+  const visibleNavItems = useMemo(
+    () =>
+      NAV_ITEMS.filter((item) => {
+        if (item.label === "系统设置") return user?.role === "admin";
+        if (menuConfig) {
+          const key =
+            item.path === "/"
+              ? "dashboard"
+              : item.path === "/todos"
+                ? "todos"
+                : item.path === "/tasks"
+                  ? "tasks"
+                  : item.label === "项目管理"
+                    ? "projects"
+                    : item.path === "/repos"
+                      ? "repos"
+                      : null;
+          if (key && menuConfig[key]) return menuConfig[key].read !== false;
+        }
+        return true;
+      }),
+    [user?.role, menuConfig],
+  );
 
   // 递归渲染子导航项
   const renderChildren = (children: NavChild[], depth: number) => {
@@ -184,14 +216,16 @@ export default function AppLayout() {
               onClick={() => toggleGroup(child.label)}
               className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm transition-colors cursor-pointer ${
                 childActive && !isExpanded
-                  ? 'text-blue-300'
-                  : 'text-slate-400 hover:bg-white/5 hover:text-slate-200'
+                  ? "text-blue-300"
+                  : "text-slate-400 hover:bg-white/5 hover:text-slate-200"
               }`}
             >
-              <span className="flex-1 text-left text-xs font-medium">{getLabel(child.label, childKey(child) || undefined)}</span>
+              <span className="flex-1 text-left text-xs font-medium">
+                {getLabel(child.label, childKey(child) || undefined)}
+              </span>
               <ChevronDown
                 size={12}
-                className={`transition-transform ${isExpanded ? 'rotate-180' : ''}`}
+                className={`transition-transform ${isExpanded ? "rotate-180" : ""}`}
               />
             </button>
             {isExpanded && (
@@ -212,8 +246,8 @@ export default function AppLayout() {
             onClick={() => navigate(child.path!)}
             className={`flex w-full items-center rounded-lg px-3 py-2 text-sm transition-colors cursor-pointer ${
               active
-                ? 'bg-blue-600 text-white'
-                : 'text-slate-400 hover:bg-white/5 hover:text-slate-200'
+                ? "bg-blue-600 text-white"
+                : "text-slate-400 hover:bg-white/5 hover:text-slate-200"
             }`}
           >
             {getLabel(child.label, childKey(child) || undefined)}
@@ -243,38 +277,24 @@ export default function AppLayout() {
       {/* Sidebar */}
       <aside
         className={`flex flex-col bg-slate-900 text-white transition-all duration-200 shrink-0 ${
-          collapsed ? 'w-16' : 'w-44 md:w-52 lg:w-56'
+          collapsed ? "w-16" : "w-44 md:w-52 lg:w-56"
         }`}
       >
         {/* Logo */}
-        <div className="flex h-16 items-center justify-center gap-2 border-b border-white/5">
+        <div className="flex h-16 items-center gap-2.5 border-b border-white/5 pl-5">
           {collapsed ? (
             <Lightbulb size={28} className="text-blue-400 shrink-0" />
           ) : (
             <>
               <Lightbulb size={24} className="text-blue-400 shrink-0" />
-              <span className="font-semibold text-2xl whitespace-nowrap">工作平台</span>
+              <span className="font-semibold text-xl whitespace-nowrap">灵光任务</span>
             </>
           )}
         </div>
 
         {/* Nav */}
         <nav className="flex-1 space-y-1 p-3 overflow-auto">
-          {NAV_ITEMS.filter((item) => {
-            // 系统设置：管理员始终可见
-            if (item.label === '系统设置') return user?.role === 'admin';
-            // 根据菜单配置过滤：无 read 权限则隐藏
-            if (menuConfig) {
-              const key = item.path === '/' ? 'dashboard'
-                : item.path === '/todos' ? 'todos'
-                : item.path === '/tasks' ? 'tasks'
-                : item.label === '项目管理' ? 'projects'
-                : item.path === '/repos' ? 'repos'
-                : null;
-              if (key && menuConfig[key]) return menuConfig[key].read !== false;
-            }
-            return true;
-          }).map((item) => {
+          {visibleNavItems.map((item) => {
             // Group with children
             if (item.children) {
               const groupActive = hasActiveChild(item.children);
@@ -293,17 +313,19 @@ export default function AppLayout() {
                     }}
                     className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors cursor-pointer ${
                       groupActive && !isExpanded
-                        ? 'bg-blue-600/30 text-blue-300'
-                        : 'text-slate-300 hover:bg-white/8 hover:text-white'
+                        ? "bg-blue-600/30 text-blue-300"
+                        : "text-slate-300 hover:bg-white/8 hover:text-white"
                     }`}
                   >
                     <item.icon size={20} />
                     {!collapsed && (
                       <>
-                        <span className="flex-1 text-left">{getLabel(item.label, navKey(item) || undefined)}</span>
+                        <span className="flex-1 text-left">
+                          {getLabel(item.label, navKey(item) || undefined)}
+                        </span>
                         <ChevronDown
                           size={14}
-                          className={`transition-transform ${isExpanded ? 'rotate-180' : ''}`}
+                          className={`transition-transform ${isExpanded ? "rotate-180" : ""}`}
                         />
                       </>
                     )}
@@ -326,8 +348,8 @@ export default function AppLayout() {
                 onClick={() => navigate(item.path!)}
                 className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors cursor-pointer ${
                   active
-                    ? 'bg-blue-600 text-white'
-                    : 'text-slate-300 hover:bg-white/8 hover:text-white'
+                    ? "bg-blue-600 text-white"
+                    : "text-slate-300 hover:bg-white/8 hover:text-white"
                 }`}
               >
                 <item.icon size={20} />
@@ -353,6 +375,7 @@ export default function AppLayout() {
             <DropdownMenuTrigger asChild>
               <button className="flex items-center gap-2 rounded-full hover:bg-zinc-100 p-1 pr-3 transition-colors cursor-pointer">
                 <Avatar className="h-8 w-8 bg-blue-600">
+                  <AvatarImage src="/avatar.webp" alt="用户头像" />
                   <AvatarFallback className="bg-blue-600 text-white text-sm font-medium">
                     {user?.username?.charAt(0)?.toUpperCase() || <User size={16} />}
                   </AvatarFallback>

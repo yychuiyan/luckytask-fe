@@ -1,5 +1,5 @@
-import client from './client';
-import type { Paginated } from './client';
+import type { Paginated } from "./client";
+import client from "./client";
 
 export interface Repo {
   id: number;
@@ -25,11 +25,11 @@ export interface ContributionData {
 }
 
 export function getRepos(page = 1, pageSize = 10) {
-  return client.get<any, Paginated<Repo>>('/repos', { params: { page, pageSize } });
+  return client.get<any, Paginated<Repo>>("/repos", { params: { page, pageSize } });
 }
 
 export function createRepo(data: { owner: string; repo: string; projectId?: number }) {
-  return client.post<any, Repo>('/repos', data);
+  return client.post<any, Repo>("/repos", data);
 }
 
 export function updateRepo(id: number, data: { projectId?: number | null }) {
@@ -41,5 +41,5 @@ export function deleteRepo(id: number) {
 }
 
 export function getContributions(owner: string) {
-  return client.get<any, ContributionData | null>('/repos/contributions', { params: { owner } });
+  return client.get<any, ContributionData | null>("/repos/contributions", { params: { owner } });
 }

@@ -1,7 +1,8 @@
-import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from 'react';
-import { useAuth } from './AuthContext';
-import client from '../api/client';
-import type { MenuPerm } from '../api/admin';
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useState } from "react";
+
+import type { MenuPerm } from "../api/admin";
+import client from "../api/client";
+import { useAuth } from "./AuthContext";
 
 interface MenuState {
   config: Record<string, MenuPerm> | null;
@@ -9,7 +10,11 @@ interface MenuState {
   updateConfig: (c: Record<string, MenuPerm>) => void;
 }
 
-const MenuContext = createContext<MenuState>({ config: null, refresh: () => {}, updateConfig: () => {} });
+const MenuContext = createContext<MenuState>({
+  config: null,
+  refresh: () => {},
+  updateConfig: () => {},
+});
 
 export function MenuProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
@@ -18,16 +23,20 @@ export function MenuProvider({ children }: { children: ReactNode }) {
   const fetchConfig = useCallback(async () => {
     if (!user) return;
     try {
-      const data = await client.get<any, Record<string, MenuPerm>>('/menu-config/me');
+      const data = await client.get<any, Record<string, MenuPerm>>("/menu-config/me");
       setConfig(data);
     } catch {
       setConfig(null);
     }
   }, [user]);
 
-  useEffect(() => { fetchConfig(); }, [fetchConfig]);
+  useEffect(() => {
+    fetchConfig();
+  }, [fetchConfig]);
 
-  const refresh = useCallback(() => { fetchConfig(); }, [fetchConfig]);
+  const refresh = useCallback(() => {
+    fetchConfig();
+  }, [fetchConfig]);
 
   return (
     <MenuContext.Provider value={{ config, refresh, updateConfig: setConfig }}>

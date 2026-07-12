@@ -1,12 +1,12 @@
+import { Button } from "./button";
 import {
   Dialog,
   DialogContent,
-  DialogHeader,
-  DialogTitle,
   DialogDescription,
   DialogFooter,
-} from './dialog';
-import { Button } from './button';
+  DialogHeader,
+  DialogTitle,
+} from "./dialog";
 
 interface ConfirmDialogProps {
   open: boolean;
@@ -21,9 +21,9 @@ interface ConfirmDialogProps {
 export function ConfirmDialog({
   open,
   onOpenChange,
-  title = '确认操作',
+  title = "确认操作",
   description,
-  confirmText = '删除',
+  confirmText = "删除",
   onConfirm,
   loading = false,
 }: ConfirmDialogProps) {
@@ -39,7 +39,7 @@ export function ConfirmDialog({
             取消
           </Button>
           <Button variant="destructive" onClick={onConfirm} disabled={loading}>
-            {loading ? '处理中...' : confirmText}
+            {loading ? "处理中..." : confirmText}
           </Button>
         </DialogFooter>
       </DialogContent>

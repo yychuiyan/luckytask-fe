@@ -1,10 +1,10 @@
-import client from './client';
+import client from "./client";
 
 export interface AdminUser {
   id: number;
   username: string;
   nickname: string;
-  role: 'admin' | 'user' | 'guest';
+  role: "admin" | "user" | "guest";
   createdAt: string;
   updatedAt: string;
 }
@@ -21,19 +21,27 @@ export interface MenuConfig {
 }
 
 export function getUsers() {
-  return client.get<any, AdminUser[]>('/admin/users');
+  return client.get<any, AdminUser[]>("/admin/users");
 }
 
-export function updateUser(userId: number, data: { role?: string; nickname?: string; username?: string; password?: string }) {
+export function updateUser(
+  userId: number,
+  data: { role?: string; nickname?: string; username?: string; password?: string },
+) {
   return client.patch(`/admin/users/${userId}`, data);
 }
 
-export function createUser(data: { username: string; nickname: string; role: string; password: string }) {
-  return client.post<any, AdminUser>('/admin/users', data);
+export function createUser(data: {
+  username: string;
+  nickname: string;
+  role: string;
+  password: string;
+}) {
+  return client.post<any, AdminUser>("/admin/users", data);
 }
 
 export function getMenuConfig() {
-  return client.get<any, MenuConfig>('/admin/menu-config');
+  return client.get<any, MenuConfig>("/admin/menu-config");
 }
 
 export function saveMenuConfig(role: string, config: Record<string, MenuPerm>) {

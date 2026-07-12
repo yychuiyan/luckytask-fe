@@ -1,5 +1,5 @@
-import { useEffect, useState, useRef } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useEffect, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
 
 export default function PageLoadingBar() {
   const [width, setWidth] = useState(0);
@@ -34,7 +34,8 @@ export default function PageLoadingBar() {
   if (width === 0) return null;
 
   return (
-    <div className="fixed top-0 left-0 z-50 h-0.5 bg-blue-500 transition-all duration-300 ease-out"
+    <div
+      className="fixed top-0 left-0 z-50 h-0.5 bg-blue-500 transition-all duration-300 ease-out"
       style={{ width: `${width}%` }}
     />
   );

@@ -1,5 +1,5 @@
-import client from './client';
-import type { Paginated } from './client';
+import type { Paginated } from "./client";
+import client from "./client";
 
 export interface Iteration {
   id: number;
@@ -8,7 +8,7 @@ export interface Iteration {
   name: string;
   startDate: string;
   endDate: string;
-  status: 'planning' | 'in_progress' | 'done';
+  status: "planning" | "in_progress" | "done";
   remark: string | null;
   createdAt: string;
   updatedAt: string;
@@ -16,11 +16,13 @@ export interface Iteration {
 }
 
 export function getIterations(projectId?: number, page = 1, pageSize = 10) {
-  return client.get<any, Paginated<Iteration>>('/iterations', { params: { ...(projectId ? { projectId } : {}), page, pageSize } });
+  return client.get<any, Paginated<Iteration>>("/iterations", {
+    params: { ...(projectId ? { projectId } : {}), page, pageSize },
+  });
 }
 
 export function createIteration(data: Partial<Iteration>) {
-  return client.post<any, Iteration>('/iterations', data);
+  return client.post<any, Iteration>("/iterations", data);
 }
 
 export function updateIteration(id: number, data: Partial<Iteration>) {

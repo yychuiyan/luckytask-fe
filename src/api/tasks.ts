@@ -1,10 +1,10 @@
-import client from './client';
+import client from "./client";
 
 export interface Task {
   id: number;
   userId: number;
   title: string;
-  status: 'pool' | 'in_progress' | 'done' | 'closed';
+  status: "pool" | "in_progress" | "done" | "closed";
   priority: string;
   startDate: string | null;
   endDate: string | null;
@@ -27,13 +27,19 @@ export interface TodoItem {
   taskId: number;
   userId: number;
   title: string;
-  status: 'pending' | 'in_progress' | 'done' | 'cancelled';
+  status: "pending" | "in_progress" | "done" | "cancelled";
   startDate: string | null;
   dueDate: string | null;
   cycle: string;
   remark: string | null;
   createdAt: string;
   updatedAt: string;
+  task?: {
+    id: number;
+    title: string;
+    priority?: string;
+    endDate?: string | null;
+  } | null;
 }
 
 export interface TaskQuery {
@@ -53,7 +59,7 @@ export interface TaskListResponse {
 }
 
 export function getTasks(query?: TaskQuery) {
-  return client.get<any, TaskListResponse>('/tasks', { params: query });
+  return client.get<any, TaskListResponse>("/tasks", { params: query });
 }
 
 export function getTask(id: number) {
@@ -61,7 +67,7 @@ export function getTask(id: number) {
 }
 
 export function createTask(data: Partial<Task>) {
-  return client.post<any, Task>('/tasks', data);
+  return client.post<any, Task>("/tasks", data);
 }
 
 export function updateTask(id: number, data: Partial<Task>) {

@@ -1,5 +1,5 @@
-import client from './client';
-import type { TodoItem } from './tasks';
+import client from "./client";
+import type { TodoItem } from "./tasks";
 
 export interface TodoListResponse {
   items: TodoItem[];
@@ -14,11 +14,11 @@ export function getTodos(params?: {
   page?: number;
   pageSize?: number;
 }) {
-  return client.get<any, TodoListResponse>('/todos', { params });
+  return client.get<any, TodoListResponse>("/todos", { params });
 }
 
 export function createTodo(data: Partial<TodoItem>) {
-  return client.post<any, TodoItem>('/todos', data);
+  return client.post<any, TodoItem>("/todos", data);
 }
 
 export function updateTodo(id: number, data: Partial<TodoItem>) {

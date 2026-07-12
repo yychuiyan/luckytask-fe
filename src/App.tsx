@@ -1,24 +1,27 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { Toaster } from 'sonner';
-import { AuthProvider, useAuth } from './contexts/AuthContext';
-import { MenuProvider } from './contexts/MenuContext';
-import AppLayout from './components/AppLayout';
-import LoginPage from './pages/LoginPage';
-import HomePage from './pages/HomePage';
-import TaskListPage from './pages/TaskListPage';
-import TodoListPage from './pages/TodoListPage';
-import ProjectListPage from './pages/ProjectListPage';
-import ProjectDetailPage from './pages/ProjectDetailPage';
-import IterationListPage from './pages/IterationListPage';
-import RequirementListPage from './pages/RequirementListPage';
-import BugListPage from './pages/BugListPage';
-import BoardPage from './pages/BoardPage';
-import ReposPage from './pages/ReposPage';
-import CalendarPage from './pages/CalendarPage';
-import NotesPage from './pages/NotesPage';
-import AdminUsersPage from './pages/AdminUsersPage';
-import AdminMenuPage from './pages/AdminMenuPage';
-import type { ReactNode } from 'react';
+import { lazy, type ReactNode, Suspense } from "react";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { Toaster } from "sonner";
+
+import AppLayout from "./components/AppLayout";
+import ErrorBoundary from "./components/ErrorBoundary";
+import { AuthProvider, useAuth } from "./contexts/AuthContext";
+import { MenuProvider } from "./contexts/MenuContext";
+import LoginPage from "./pages/LoginPage";
+
+const HomePage = lazy(() => import("./pages/HomePage"));
+const TaskListPage = lazy(() => import("./pages/TaskListPage"));
+const TodoListPage = lazy(() => import("./pages/TodoListPage"));
+const ProjectListPage = lazy(() => import("./pages/ProjectListPage"));
+const ProjectDetailPage = lazy(() => import("./pages/ProjectDetailPage"));
+const IterationListPage = lazy(() => import("./pages/IterationListPage"));
+const RequirementListPage = lazy(() => import("./pages/RequirementListPage"));
+const BugListPage = lazy(() => import("./pages/BugListPage"));
+const BoardPage = lazy(() => import("./pages/BoardPage"));
+const ReposPage = lazy(() => import("./pages/ReposPage"));
+const CalendarPage = lazy(() => import("./pages/CalendarPage"));
+const NotesPage = lazy(() => import("./pages/NotesPage"));
+const AdminUsersPage = lazy(() => import("./pages/AdminUsersPage"));
+const AdminMenuPage = lazy(() => import("./pages/AdminMenuPage"));
 
 function AuthGuard({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth();
@@ -35,7 +38,14 @@ function AppRoutes() {
     <Routes>
       <Route path="/login" element={user ? <Navigate to="/" replace /> : <LoginPage />} />
 
-      <Route path="/" element={<AuthGuard><AppLayout /></AuthGuard>}>
+      <Route
+        path="/"
+        element={
+          <AuthGuard>
+            <AppLayout />
+          </AuthGuard>
+        }
+      >
         <Route index element={<HomePage />} />
         {/* 待办管理 */}
         <Route path="todos/list" element={<TodoListPage />} />
@@ -69,13 +79,23 @@ function AppRoutes() {
 
 export default function App() {
   return (
-    <BrowserRouter>
-      <AuthProvider>
-        <MenuProvider>
-          <AppRoutes />
-        </MenuProvider>
-        <Toaster position="top-center" richColors />
-      </AuthProvider>
-    </BrowserRouter>
+    <ErrorBoundary>
+      <BrowserRouter>
+        <AuthProvider>
+          <MenuProvider>
+            <Suspense
+              fallback={
+                <div className="flex h-screen items-center justify-center">
+                  <div className="h-8 w-8 animate-spin rounded-full border-4 border-zinc-300 border-t-blue-600" />
+                </div>
+              }
+            >
+              <AppRoutes />
+            </Suspense>
+          </MenuProvider>
+          <Toaster position="top-center" richColors />
+        </AuthProvider>
+      </BrowserRouter>
+    </ErrorBoundary>
   );
 }
