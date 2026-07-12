@@ -15,6 +15,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { toast } from "sonner";
 
 import {
   createTask,
@@ -286,17 +287,29 @@ export default function TaskListPage() {
 
   const handleSubmit = async () => {
     const payload = { ...form } as any;
-    if (editingTask) {
-      await updateTask(editingTask.id, payload);
-    } else {
-      await createTask(payload);
+    try {
+      if (editingTask) {
+        await updateTask(editingTask.id, payload);
+        toast.success("保存成功");
+      } else {
+        await createTask(payload);
+        toast.success("创建成功");
+      }
+      setDialogOpen(false);
+      fetchTasks();
+    } catch {
+      toast.error("操作失败");
     }
-    setDialogOpen(false);
-    fetchTasks();
   };
 
   const handleDelete = async (id: number) => {
-    await deleteTask(id);
+    try {
+      await deleteTask(id);
+      toast.success("删除成功");
+    } catch {
+      toast.error("删除失败");
+      return;
+    }
     setSelectedIds((prev) => {
       const n = new Set(prev);
       n.delete(id);
@@ -913,6 +926,7 @@ export default function TaskListPage() {
         description={`确定删除选中的 ${selectedIds.size} 项任务？关联的待办事项也会被一并删除。`}
         onConfirm={async () => {
           await Promise.all(Array.from(selectedIds).map((id) => deleteTask(id)));
+          toast.success(`已删除 ${selectedIds.size} 项任务`);
           setSelectedIds(new Set());
           setBatchDeleteOpen(false);
           fetchTasks();

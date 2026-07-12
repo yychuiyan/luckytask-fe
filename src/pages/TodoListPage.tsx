@@ -1,6 +1,7 @@
 import { Clock, ListChecks, Pencil, Plus, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
+import { toast } from "sonner";
 
 import { getTasks, type TodoItem } from "../api/tasks";
 import { createTodo, deleteTodo, getTodos, updateTodo } from "../api/todos";
@@ -158,9 +159,11 @@ export default function TodoListPage() {
     });
     try {
       await deleteTodo(id);
+      toast.success("删除成功");
     } catch {
       setTodos(prevTodos);
       fetchTodos();
+      toast.error("删除失败");
     }
   };
 
@@ -206,13 +209,19 @@ export default function TodoListPage() {
       remark: form.remark || null,
     };
 
-    if (editingId) {
-      await updateTodo(editingId, payload);
-    } else {
-      await createTodo(payload);
+    try {
+      if (editingId) {
+        await updateTodo(editingId, payload);
+        toast.success("保存成功");
+      } else {
+        await createTodo(payload);
+        toast.success("创建成功");
+      }
+      setDialogOpen(false);
+      fetchTodos();
+    } catch {
+      toast.error("操作失败");
     }
-    setDialogOpen(false);
-    fetchTodos();
   };
 
   const todoPeriod = computePeriod(form.startDate || null, form.dueDate || null);
@@ -766,6 +775,7 @@ export default function TodoListPage() {
         description={`确定删除选中的 ${selectedIds.size} 项待办？`}
         onConfirm={async () => {
           await Promise.all(Array.from(selectedIds).map((id) => deleteTodo(id)));
+          toast.success(`已删除 ${selectedIds.size} 项待办`);
           setSelectedIds(new Set());
           setBatchDeleteOpen(false);
           fetchTodos();
