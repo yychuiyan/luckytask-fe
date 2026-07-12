@@ -44,9 +44,9 @@ export default function AdminMenuPage() {
   useEffect(() => { roleRef.current = user?.role || 'admin'; }, [user?.role]);
 
   // 自动保存（防抖 300ms）
-  const saveTimer = React.useRef<ReturnType<typeof setTimeout>>();
+  const saveTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const doSave = () => {
-    clearTimeout(saveTimer.current);
+    clearTimeout(saveTimer.current!);
     saveTimer.current = setTimeout(async () => {
       const cfg = configRef.current;
       const currentRole = roleRef.current;
@@ -109,7 +109,7 @@ export default function AdminMenuPage() {
       for (const role of ROLES) {
         const rc = { ...(next[role] || {}) };
         const targetKey = childKey || key;
-        rc[targetKey] = { ...(rc[targetKey] || {}), label };
+        rc[targetKey] = { read: false, write: false, ...(rc[targetKey] || {}), label };
         next[role] = rc;
       }
       return next;

@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getDashboard, type DashboardData } from '../api/dashboard';
-import { createTask, type Task } from '../api/tasks';
+import { createTask } from '../api/tasks';
 import { createTodo, updateTodo } from '../api/todos';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';

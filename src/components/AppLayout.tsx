@@ -14,7 +14,6 @@ import {
 import {
   LayoutDashboard,
   ListChecks,
-  CheckSquare,
   FolderKanban,
   GitBranch,
   Settings,
@@ -210,7 +209,7 @@ export default function AppLayout() {
         return (
           <button
             key={child.path}
-            onClick={() => navigate(child.path)}
+            onClick={() => navigate(child.path!)}
             className={`flex w-full items-center rounded-lg px-3 py-2 text-sm transition-colors cursor-pointer ${
               active
                 ? 'bg-blue-600 text-white'

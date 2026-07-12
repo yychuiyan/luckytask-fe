@@ -7,7 +7,6 @@ interface Props {
 }
 
 const DAY_LABELS = ['', '一', '', '三', '', '五', ''];
-const FULL_DAY_LABELS = ['日', '一', '二', '三', '四', '五', '六'];
 
 const LEGEND_COLORS = ['#ebedf0', '#9be9a8', '#40c463', '#30a14e', '#216e39'];
 

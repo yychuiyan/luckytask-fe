@@ -76,7 +76,7 @@ export default function IterationListPage() {
     setDialogOpen(false); refresh();
   };
 
-  const quickStatus = async (it: Iteration, status: string) => {
+  const quickStatus = async (it: Iteration, status: Iteration['status']) => {
     // 乐观更新，避免列表抖动
     setIterations(prev => prev.map(i => i.id === it.id ? { ...i, status } : i));
     try {

@@ -24,7 +24,6 @@ export default function AdminUsersPage() {
   const [editing, setEditing] = useState<AdminUser | null>(null);
   const [isCreate, setIsCreate] = useState(false);
   const [form, setForm] = useState({ nickname: '', username: '', role: 'user', password: '' });
-  const [forbidden, setForbidden] = useState(false);
 
   if (user?.role !== 'admin') {
     return (

@@ -4,11 +4,11 @@ import { useLocation } from 'react-router-dom';
 export default function PageLoadingBar() {
   const [width, setWidth] = useState(0);
   const location = useLocation();
-  const timerRef = useRef<ReturnType<typeof setTimeout>>();
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     // 清除上一次的动画
-    clearTimeout(timerRef.current);
+    clearTimeout(timerRef.current!);
 
     // 开始加载
     setWidth(30);
@@ -27,7 +27,7 @@ export default function PageLoadingBar() {
     return () => {
       clearTimeout(id1);
       clearTimeout(id2);
-      clearTimeout(timerRef.current);
+      clearTimeout(timerRef.current!);
     };
   }, [location.pathname]);
 

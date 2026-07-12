@@ -21,7 +21,7 @@ import {
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/ui/table';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '../components/ui/tabs';
 import DatePicker from '../components/DatePicker';
-import { Plus, Pencil, Archive, Undo2, Trash2, ArrowLeft, Play, CheckCircle, MoreHorizontal } from 'lucide-react';
+import { Plus, Pencil, Trash2, ArrowLeft, Play, CheckCircle, MoreHorizontal } from 'lucide-react';
 import { toast } from 'sonner';
 import dayjs from 'dayjs';
 
@@ -94,7 +94,7 @@ function IterationTab({ projectId }: { projectId: number }) {
     fetchAll();
   };
 
-  const quickStatus = async (it: Iteration, status: string) => {
+  const quickStatus = async (it: Iteration, status: Iteration['status']) => {
     setIterations(prev => prev.map(i => i.id === it.id ? { ...i, status } : i));
     try { await updateIteration(it.id, { status } as any); } catch { fetchAll(); }
   };
@@ -252,7 +252,7 @@ function RequirementTab({ projectId, iterations }: { projectId: number; iteratio
     fetchAll();
   };
 
-  const quickStatus = async (r: Requirement, status: string) => {
+  const quickStatus = async (r: Requirement, status: Requirement['status']) => {
     setReqs(prev => prev.map(item => item.id === r.id ? { ...item, status } : item));
     try { await updateRequirement(r.id, { status } as any); } catch { fetchAll(); }
   };
@@ -299,7 +299,7 @@ function RequirementTab({ projectId, iterations }: { projectId: number; iteratio
                 <TableCell><span className="text-sm font-medium text-zinc-800 block truncate">{r.title}</span></TableCell>
                 <TableCell><Badge className={`${REQ_PRIORITY[r.priority]?.color} border-0 text-xs`}>{REQ_PRIORITY[r.priority]?.label}</Badge></TableCell>
                 <TableCell>
-                  <Select value={r.status} onValueChange={(v) => quickStatus(r, v)}>
+                  <Select value={r.status} onValueChange={(v) => quickStatus(r, v as Requirement['status'])}>
                     <SelectTrigger className="h-7 w-auto min-w-0 border-0 bg-transparent p-0 focus:ring-0 text-xs justify-start gap-0.5 [&>svg]:ml-0 [&>svg]:shrink-0"><SelectValue /></SelectTrigger>
                     <SelectContent>
                       {Object.entries(REQ_STATUS).map(([k, v]) => (<SelectItem key={k} value={k}>{v}</SelectItem>))}
@@ -437,7 +437,7 @@ function BugTab({ projectId, iterations }: { projectId: number; iterations: Iter
     fetchAll();
   };
 
-  const quickStatus = async (b: Bug, status: string) => {
+  const quickStatus = async (b: Bug, status: Bug['status']) => {
     setBugs(prev => prev.map(item => item.id === b.id ? { ...item, status } : item));
     try { await updateBug(b.id, { status } as any); } catch { fetchAll(); }
   };
@@ -518,7 +518,7 @@ function BugTab({ projectId, iterations }: { projectId: number; iterations: Iter
                 <TableCell><span className="text-sm font-medium text-zinc-800 block truncate">{b.title}</span></TableCell>
                 <TableCell><Badge className={`${BUG_SEVERITY[b.severity]?.color} border-0 text-xs`}>{BUG_SEVERITY[b.severity]?.label}</Badge></TableCell>
                 <TableCell onClick={(e) => e.stopPropagation()}>
-                  <Select value={b.status} onValueChange={(v) => quickStatus(b, v)}>
+                  <Select value={b.status} onValueChange={(v) => quickStatus(b, v as Bug['status'])}>
                     <SelectTrigger className="h-7 w-auto min-w-0 border-0 bg-transparent p-0 focus:ring-0 text-xs justify-start gap-0.5 [&>svg]:ml-0 [&>svg]:shrink-0"><SelectValue /></SelectTrigger>
                     <SelectContent>
                       {Object.entries(BUG_STATUS).map(([k, v]) => (<SelectItem key={k} value={k}>{v}</SelectItem>))}

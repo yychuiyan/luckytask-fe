@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import { getTodos, createTodo, updateTodo, deleteTodo } from '../api/todos';
 import { getTasks, type TodoItem } from '../api/tasks';
 import { Button } from '../components/ui/button';
@@ -32,21 +32,7 @@ import {
   DialogFooter,
 } from '../components/ui/dialog';
 import { ConfirmDialog } from '../components/ui/confirm-dialog';
-import {
-  Plus,
-  Pencil,
-  RotateCcw,
-  Trash2,
-  Clock,
-  RefreshCw,
-  CheckCircle,
-  List,
-  Layout,
-  ListChecks,
-  Play,
-  XCircle,
-  Flame,
-} from 'lucide-react';
+import { Plus, Pencil, Trash2, Clock, ListChecks } from 'lucide-react';
 import CellTooltip from '../components/CellTooltip';
 import TodoBoardView from '../components/TodoBoardView';
 import DatePicker from '../components/DatePicker';
@@ -158,7 +144,6 @@ export default function TodoListPage() {
     setPage(1);
   }, [statusFilter]);
   const location = useLocation();
-  const navigate = useNavigate();
   const viewMode = location.pathname === '/todos/board' ? 'board' : 'list';
   const [taskOptions, setTaskOptions] = useState<{ label: string; value: string }[]>([]);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -328,7 +313,6 @@ export default function TodoListPage() {
     const overdue = isOverdue(todo);
     const period = computePeriod(todo.startDate || null, todo.dueDate || null);
     const remaining = getRemainingDays(todo);
-    const displayStatus = overdue ? 'overdue' : todo.status;
     // @ts-ignore task comes from relations
     const task = todo.task;
     const priorityCfg = task?.priority ? PRIORITY_CONFIG[task.priority] : null;
