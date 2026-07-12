@@ -332,11 +332,11 @@ export default function IterationListPage() {
                 />
               </div>
               <div className="space-y-2">
-                <Label>结束日期</Label>
+                <Label>截止日期</Label>
                 <DatePicker
                   value={form.endDate}
                   onChange={(v) => setForm({ ...form, endDate: v })}
-                  placeholder="结束日期"
+                  placeholder="截止日期"
                 />
               </div>
             </div>

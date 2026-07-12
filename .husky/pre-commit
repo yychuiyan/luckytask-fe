@@ -1,2 +1,2 @@
-pnpm format:check
-pnpm lint:eslint
+pnpm format
+pnpm lint:eslint --fix

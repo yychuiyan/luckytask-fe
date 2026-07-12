@@ -11,22 +11,19 @@ export default function PageLoadingBar() {
     clearTimeout(timerRef.current!);
 
     // 开始加载
-    setWidth(30);
+    setWidth(40);
 
-    // 模拟进度推进
-    const id1 = setTimeout(() => setWidth(60), 100);
-    const id2 = setTimeout(() => setWidth(85), 200);
+    // 快速推进，大部分页面150ms内就能加载完
+    const id1 = setTimeout(() => setWidth(80), 80);
 
     // 完成后收尾
     timerRef.current = setTimeout(() => {
       setWidth(100);
-      // 等过渡动画结束再隐藏
-      setTimeout(() => setWidth(0), 200);
-    }, 400);
+      setTimeout(() => setWidth(0), 150);
+    }, 200);
 
     return () => {
       clearTimeout(id1);
-      clearTimeout(id2);
       clearTimeout(timerRef.current!);
     };
   }, [location.pathname]);

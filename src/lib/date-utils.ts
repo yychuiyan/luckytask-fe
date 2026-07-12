@@ -41,7 +41,7 @@ export function getRemainingDays(
 ): { text: string; overdue: boolean } | null {
   if (!dueDate) return null;
   const days = dayjs(dueDate).diff(dayjs().startOf("day"), "day");
-  if (status === "done" || status === "cancelled") return { text: "—", overdue: false };
+  if (status === "done" || status === "cancelled") return { text: "0天", overdue: false };
   if (days < 0) return { text: `逾期${Math.abs(days)}天`, overdue: true };
   if (days === 0) return { text: "今天", overdue: false };
   return { text: `剩${days}天`, overdue: false };

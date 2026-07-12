@@ -1,10 +1,12 @@
 import dayjs from "dayjs";
-import { Pencil, Plus, ShieldAlert } from "lucide-react";
+import { Pencil, Plus, ShieldAlert, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { toast } from "sonner";
 
-import { type AdminUser, createUser, getUsers, updateUser } from "../api/admin";
+import { type AdminUser, createUser, deleteUser, getUsers, updateUser } from "../api/admin";
 import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
+import { ConfirmDialog } from "../components/ui/confirm-dialog";
 import {
   Dialog,
   DialogContent,
@@ -44,6 +46,7 @@ export default function AdminUsersPage() {
   const [editing, setEditing] = useState<AdminUser | null>(null);
   const [isCreate, setIsCreate] = useState(false);
   const [form, setForm] = useState({ nickname: "", username: "", role: "user", password: "" });
+  const [deleteTarget, setDeleteTarget] = useState<AdminUser | null>(null);
 
   if (user?.role !== "admin") {
     return (
@@ -88,23 +91,42 @@ export default function AdminUsersPage() {
     setDialogOpen(true);
   };
 
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+    try {
+      await deleteUser(deleteTarget.id);
+      toast.success("删除成功");
+      fetchAll();
+    } catch {
+      toast.error("删除失败");
+    } finally {
+      setDeleteTarget(null);
+    }
+  };
+
   const handleSave = async () => {
     if (!form.nickname.trim() || !form.username.trim()) return;
     if (isCreate && !form.password.trim()) return;
-    if (isCreate) {
-      await createUser({
-        username: form.username.trim(),
-        nickname: form.username.trim(),
-        role: form.role,
-        password: form.password,
-      });
-    } else if (editing) {
-      const payload: any = { username: form.username, role: form.role };
-      if (form.password) payload.password = form.password;
-      await updateUser(editing.id, payload);
+    try {
+      if (isCreate) {
+        await createUser({
+          username: form.username.trim(),
+          nickname: form.username.trim(),
+          role: form.role,
+          password: form.password,
+        });
+        toast.success("创建成功");
+      } else if (editing) {
+        const payload: any = { username: form.username, role: form.role };
+        if (form.password) payload.password = form.password;
+        await updateUser(editing.id, payload);
+        toast.success("保存成功");
+      }
+      setDialogOpen(false);
+      fetchAll();
+    } catch {
+      toast.error("操作失败");
     }
-    setDialogOpen(false);
-    fetchAll();
   };
 
   return (
@@ -125,7 +147,7 @@ export default function AdminUsersPage() {
               <TableHead>昵称</TableHead>
               <TableHead className="w-28">角色</TableHead>
               <TableHead className="w-44">注册时间</TableHead>
-              <TableHead className="w-16">操作</TableHead>
+              <TableHead className="w-20">操作</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -153,14 +175,26 @@ export default function AdminUsersPage() {
                   {dayjs(u.createdAt).format("YYYY-MM-DD HH:mm")}
                 </TableCell>
                 <TableCell>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-7 w-7"
-                    onClick={() => openEdit(u)}
-                  >
-                    <Pencil size={13} />
-                  </Button>
+                  <div className="flex items-center gap-0.5">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-7 w-7"
+                      onClick={() => openEdit(u)}
+                    >
+                      <Pencil size={13} />
+                    </Button>
+                    {u.id !== user?.id && (
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-7 w-7 text-red-400 hover:text-red-600"
+                        onClick={() => setDeleteTarget(u)}
+                      >
+                        <Trash2 size={13} />
+                      </Button>
+                    )}
+                  </div>
                 </TableCell>
               </TableRow>
             ))}
@@ -219,6 +253,14 @@ export default function AdminUsersPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <ConfirmDialog
+        open={deleteTarget !== null}
+        onOpenChange={(v) => !v && setDeleteTarget(null)}
+        title="删除用户"
+        description={`确定删除用户「${deleteTarget?.username}」？此操作不可撤销。`}
+        onConfirm={handleDelete}
+      />
     </div>
   );
 }

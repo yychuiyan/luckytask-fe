@@ -1,4 +1,5 @@
-import { Clock, ListChecks, Pencil, Plus, Trash2 } from "lucide-react";
+import dayjs from "dayjs";
+import { ArrowDown, ArrowUp, Clock, ListChecks, Pencil, Plus, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { toast } from "sonner";
@@ -41,6 +42,54 @@ import { Textarea } from "../components/ui/textarea";
 import { PRIORITY_CONFIG, TODO_STATUS } from "../lib/constants";
 import { computePeriod, getRemainingDays, isTodoOverdue } from "../lib/date-utils";
 
+/** 计算剩余天数（用于排序） */
+function remainingDays(todo: TodoItem): number {
+  if (!todo.dueDate || todo.status === "done" || todo.status === "cancelled") return Infinity;
+  return dayjs(todo.dueDate).diff(dayjs().startOf("day"), "day");
+}
+
+/** 状态优先级 */
+const STATUS_ORDER: Record<string, number> = {
+  pending: 0,
+  in_progress: 1,
+  done: 2,
+  cancelled: 3,
+};
+
+function sortTodos(list: TodoItem[], by: string | null, dir: "asc" | "desc"): TodoItem[] {
+  return [...list].sort((a, b) => {
+    if (by === "startDate") {
+      if (!a.startDate && !b.startDate) return 0;
+      if (!a.startDate) return 1;
+      if (!b.startDate) return -1;
+      return dir === "asc"
+        ? a.startDate.localeCompare(b.startDate)
+        : b.startDate.localeCompare(a.startDate);
+    }
+    if (by === "dueDate") {
+      if (!a.dueDate && !b.dueDate) return 0;
+      if (!a.dueDate) return 1;
+      if (!b.dueDate) return -1;
+      return dir === "asc"
+        ? a.dueDate.localeCompare(b.dueDate)
+        : b.dueDate.localeCompare(a.dueDate);
+    }
+    if (by === "remaining") {
+      const ra = remainingDays(a);
+      const rb = remainingDays(b);
+      return dir === "asc" ? ra - rb : rb - ra;
+    }
+    // 默认：状态优先，同状态按截止日期升序
+    const sa = STATUS_ORDER[a.status] ?? 4;
+    const sb = STATUS_ORDER[b.status] ?? 4;
+    if (sa !== sb) return sa - sb;
+    if (!a.dueDate && !b.dueDate) return 0;
+    if (!a.dueDate) return 1;
+    if (!b.dueDate) return -1;
+    return a.dueDate.localeCompare(b.dueDate);
+  });
+}
+
 const STATUS_FILTERS = [
   { key: "all", label: "全部" },
   { key: "pending", label: "待开始" },
@@ -56,6 +105,8 @@ export default function TodoListPage() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
+  const [sortBy, setSortBy] = useState<"dueDate" | "startDate" | "remaining" | null>(null);
+  const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
   const PAGE_SIZE = 15;
 
   // 筛选条件变化时重置页码
@@ -86,23 +137,33 @@ export default function TodoListPage() {
       if (statusFilter === "overdue") {
         const data = await getTodos({ pageSize: 9999 });
         const filtered = data.items.filter((t) => isTodoOverdue(t.dueDate, t.status));
+        const sorted = sortTodos(filtered, sortBy, sortDir);
         // 前端分页
         const start = (page - 1) * PAGE_SIZE;
-        setTodos(filtered.slice(start, start + PAGE_SIZE));
-        setTotal(filtered.length);
+        setTodos(sorted.slice(start, start + PAGE_SIZE));
+        setTotal(sorted.length);
       } else {
         const data = await getTodos({
           status: statusFilter !== "all" ? statusFilter : undefined,
           page,
           pageSize: PAGE_SIZE,
         });
-        setTodos(data.items);
+        setTodos(sortTodos(data.items, sortBy, sortDir));
         setTotal(data.total);
       }
     } finally {
       setLoading(false);
     }
-  }, [statusFilter, page]);
+  }, [statusFilter, page, sortBy, sortDir]);
+
+  const handleSort = (by: typeof sortBy) => {
+    if (sortBy === by) {
+      setSortDir((d) => (d === "asc" ? "desc" : "asc"));
+    } else {
+      setSortBy(by);
+      setSortDir("asc");
+    }
+  };
 
   const fetchTasks = useCallback(async () => {
     const tasks = await getTasks({ pageSize: 9999 });
@@ -265,28 +326,26 @@ export default function TodoListPage() {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {Object.entries(TODO_STATUS)
-                .filter(([k]) => k !== "overdue")
-                .map(([k, v]) => (
-                  <SelectItem key={k} value={k}>
-                    <span className="flex items-center gap-2 text-xs">
-                      <span
-                        className={`block h-2 w-2 rounded-full ${
-                          k === "pending"
-                            ? "bg-amber-500"
-                            : k === "in_progress"
-                              ? "bg-blue-500"
-                              : k === "done"
-                                ? "bg-emerald-500"
-                                : k === "overdue"
-                                  ? "bg-red-500"
-                                  : "bg-zinc-400"
-                        }`}
-                      />
-                      {v.label}
-                    </span>
-                  </SelectItem>
-                ))}
+              {Object.entries(TODO_STATUS).map(([k, v]) => (
+                <SelectItem key={k} value={k} disabled={k === "overdue"}>
+                  <span className="flex items-center gap-2 text-xs">
+                    <span
+                      className={`block h-2 w-2 rounded-full ${
+                        k === "pending"
+                          ? "bg-amber-500"
+                          : k === "in_progress"
+                            ? "bg-blue-500"
+                            : k === "done"
+                              ? "bg-emerald-500"
+                              : k === "overdue"
+                                ? "bg-red-500"
+                                : "bg-zinc-400"
+                      }`}
+                    />
+                    {v.label}
+                  </span>
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
         </TableCell>
@@ -452,17 +511,38 @@ export default function TodoListPage() {
                 <TableHead className="w-[80px] py-3 text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 whitespace-nowrap uppercase tracking-wide">
                   任务结束日期
                 </TableHead>
-                <TableHead className="w-[72px] py-3 text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 whitespace-nowrap uppercase tracking-wide">
-                  开始日期
+                <TableHead className="w-[72px] py-3 whitespace-nowrap">
+                  <button
+                    onClick={() => handleSort("startDate")}
+                    className="flex items-center gap-0.5 text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wide cursor-pointer hover:text-zinc-700 dark:hover:text-zinc-200"
+                  >
+                    开始日期
+                    {sortBy === "startDate" &&
+                      (sortDir === "asc" ? <ArrowUp size={10} /> : <ArrowDown size={10} />)}
+                  </button>
                 </TableHead>
-                <TableHead className="w-[72px] py-3 text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 whitespace-nowrap uppercase tracking-wide">
-                  结束日期
+                <TableHead className="w-[72px] py-3 whitespace-nowrap">
+                  <button
+                    onClick={() => handleSort("dueDate")}
+                    className="flex items-center gap-0.5 text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wide cursor-pointer hover:text-zinc-700 dark:hover:text-zinc-200"
+                  >
+                    截止日期
+                    {sortBy === "dueDate" &&
+                      (sortDir === "asc" ? <ArrowUp size={10} /> : <ArrowDown size={10} />)}
+                  </button>
                 </TableHead>
                 <TableHead className="w-[72px] py-3 text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 whitespace-nowrap uppercase tracking-wide">
                   待办周期
                 </TableHead>
-                <TableHead className="w-[64px] py-3 text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 whitespace-nowrap uppercase tracking-wide">
-                  剩余天数
+                <TableHead className="w-[64px] py-3 whitespace-nowrap">
+                  <button
+                    onClick={() => handleSort("remaining")}
+                    className="flex items-center gap-0.5 text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wide cursor-pointer hover:text-zinc-700 dark:hover:text-zinc-200"
+                  >
+                    剩余天数
+                    {sortBy === "remaining" &&
+                      (sortDir === "asc" ? <ArrowUp size={10} /> : <ArrowDown size={10} />)}
+                  </button>
                 </TableHead>
                 <TableHead className="w-[70px] py-3 text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 whitespace-nowrap uppercase tracking-wide">
                   备注

@@ -17,6 +17,7 @@ import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { useMenuConfig } from "../contexts/MenuContext";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
+import { preloadPage } from "../lib/preload-pages";
 import PageLoadingBar from "./PageLoadingBar";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { Button } from "./ui/button";
@@ -243,6 +244,7 @@ export default function AppLayout() {
         return (
           <button
             key={child.path}
+            onMouseEnter={() => preloadPage(child.path!)}
             onClick={() => navigate(child.path!)}
             className={`flex w-full items-center rounded-lg px-3 py-2 text-sm transition-colors cursor-pointer ${
               active
@@ -345,6 +347,7 @@ export default function AppLayout() {
             return (
               <button
                 key={item.path}
+                onMouseEnter={() => preloadPage(item.path!)}
                 onClick={() => navigate(item.path!)}
                 className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors cursor-pointer ${
                   active

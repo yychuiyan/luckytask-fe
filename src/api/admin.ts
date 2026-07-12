@@ -31,6 +31,10 @@ export function updateUser(
   return client.patch(`/admin/users/${userId}`, data);
 }
 
+export function deleteUser(userId: number) {
+  return client.delete(`/admin/users/${userId}`);
+}
+
 export function createUser(data: {
   username: string;
   nickname: string;

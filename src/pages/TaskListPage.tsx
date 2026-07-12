@@ -1,5 +1,7 @@
 import dayjs from "dayjs";
 import {
+  ArrowDown,
+  ArrowUp,
   CheckCircle,
   Clock,
   Eye,
@@ -195,7 +197,61 @@ export default function TaskListPage() {
   const [priorityFilter, setPriorityFilter] = useState("all");
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
+  const [sortBy, setSortBy] = useState<"startDate" | "endDate" | "cycle" | null>(null);
+  const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
   const PAGE_SIZE = 15;
+
+  /** 任务状态排序优先级 */
+  const STATUS_ORDER: Record<string, number> = {
+    pool: 0,
+    in_progress: 1,
+    done: 2,
+    closed: 3,
+  };
+
+  function sortTasks(list: Task[], by: typeof sortBy, dir: typeof sortDir): Task[] {
+    return [...list].sort((a, b) => {
+      if (by === "startDate") {
+        if (!a.startDate && !b.startDate) return 0;
+        if (!a.startDate) return 1;
+        if (!b.startDate) return -1;
+        return dir === "asc"
+          ? a.startDate.localeCompare(b.startDate)
+          : b.startDate.localeCompare(a.startDate);
+      }
+      if (by === "endDate") {
+        if (!a.endDate && !b.endDate) return 0;
+        if (!a.endDate) return 1;
+        if (!b.endDate) return -1;
+        return dir === "asc"
+          ? a.endDate.localeCompare(b.endDate)
+          : b.endDate.localeCompare(a.endDate);
+      }
+      if (by === "cycle") {
+        const order = ["once", "daily", "weekly", "monthly", "yearly"];
+        const ia = order.indexOf(a.cycle);
+        const ib = order.indexOf(b.cycle);
+        return dir === "asc" ? ia - ib : ib - ia;
+      }
+      // 默认：状态排序 pool → in_progress → done → closed，同状态按截止日期降序
+      const sa = STATUS_ORDER[a.status] ?? 4;
+      const sb = STATUS_ORDER[b.status] ?? 4;
+      if (sa !== sb) return sa - sb;
+      if (!a.endDate && !b.endDate) return 0;
+      if (!a.endDate) return 1;
+      if (!b.endDate) return -1;
+      return b.endDate.localeCompare(a.endDate);
+    });
+  }
+
+  const handleSort = (by: typeof sortBy) => {
+    if (sortBy === by) {
+      setSortDir((d) => (d === "asc" ? "desc" : "asc"));
+    } else {
+      setSortBy(by);
+      setSortDir("asc");
+    }
+  };
 
   // 筛选条件变化时重置页码
   useEffect(() => {
@@ -210,12 +266,12 @@ export default function TaskListPage() {
       if (priorityFilter !== "all") query.priority = priorityFilter;
       if (keyword) query.keyword = keyword;
       const data = await getTasks(query);
-      setTasks(data.items);
+      setTasks(sortTasks(data.items, sortBy, sortDir));
       setTotal(data.total);
     } finally {
       setLoading(false);
     }
-  }, [statusFilter, priorityFilter, keyword, page]);
+  }, [statusFilter, priorityFilter, keyword, page, sortBy, sortDir]);
 
   useEffect(() => {
     fetchTasks();
@@ -669,14 +725,35 @@ export default function TaskListPage() {
                     <TableHead className="w-[72px] py-3 text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 whitespace-nowrap uppercase tracking-wide">
                       紧急程度
                     </TableHead>
-                    <TableHead className="w-20 py-3 text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 whitespace-nowrap uppercase tracking-wide">
-                      开始日期
+                    <TableHead className="w-20 py-3 whitespace-nowrap">
+                      <button
+                        onClick={() => handleSort("startDate")}
+                        className="flex items-center gap-0.5 text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wide cursor-pointer hover:text-zinc-700 dark:hover:text-zinc-200"
+                      >
+                        开始日期
+                        {sortBy === "startDate" &&
+                          (sortDir === "asc" ? <ArrowUp size={10} /> : <ArrowDown size={10} />)}
+                      </button>
                     </TableHead>
-                    <TableHead className="w-20 py-3 text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 whitespace-nowrap uppercase tracking-wide">
-                      截止日期
+                    <TableHead className="w-20 py-3 whitespace-nowrap">
+                      <button
+                        onClick={() => handleSort("endDate")}
+                        className="flex items-center gap-0.5 text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wide cursor-pointer hover:text-zinc-700 dark:hover:text-zinc-200"
+                      >
+                        截止日期
+                        {sortBy === "endDate" &&
+                          (sortDir === "asc" ? <ArrowUp size={10} /> : <ArrowDown size={10} />)}
+                      </button>
                     </TableHead>
-                    <TableHead className="w-[72px] py-3 text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 whitespace-nowrap uppercase tracking-wide">
-                      任务周期
+                    <TableHead className="w-[72px] py-3 whitespace-nowrap">
+                      <button
+                        onClick={() => handleSort("cycle")}
+                        className="flex items-center gap-0.5 text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wide cursor-pointer hover:text-zinc-700 dark:hover:text-zinc-200"
+                      >
+                        任务周期
+                        {sortBy === "cycle" &&
+                          (sortDir === "asc" ? <ArrowUp size={10} /> : <ArrowDown size={10} />)}
+                      </button>
                     </TableHead>
                     <TableHead className="w-16 py-3 text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 whitespace-nowrap uppercase tracking-wide">
                       待办数量
