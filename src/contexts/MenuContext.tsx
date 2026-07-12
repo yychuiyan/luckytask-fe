@@ -2,7 +2,6 @@ import { createContext, type ReactNode, useCallback, useContext, useEffect, useS
 
 import type { MenuPerm } from "../api/admin";
 import client from "../api/client";
-import { useAuth } from "./AuthContext";
 
 interface MenuState {
   config: Record<string, MenuPerm> | null;
@@ -17,19 +16,19 @@ const MenuContext = createContext<MenuState>({
 });
 
 export function MenuProvider({ children }: { children: ReactNode }) {
-  const { user } = useAuth();
   const [config, setConfig] = useState<Record<string, MenuPerm> | null>(null);
 
   const fetchConfig = useCallback(async () => {
-    if (!user) return;
     try {
       const data = await client.get<any, Record<string, MenuPerm>>("/menu-config/me");
       setConfig(data);
     } catch {
       setConfig(null);
     }
-  }, [user]);
+  }, []);
 
+  // 组件挂载即请求菜单配置，与 AuthContext.getMe() 并行
+  // MenuProvider 仅在 AuthGuard 验证通过后才渲染，此时 token 已就绪
   useEffect(() => {
     fetchConfig();
   }, [fetchConfig]);

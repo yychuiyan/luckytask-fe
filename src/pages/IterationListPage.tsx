@@ -47,6 +47,7 @@ export default function IterationListPage() {
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const PAGE_SIZE = 10;
+  const [loading, setLoading] = useState(true);
   const [projects, setProjects] = useState<Project[]>([]);
   const [projectFilter, setProjectFilter] = useState("all");
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -62,14 +63,20 @@ export default function IterationListPage() {
   const [deleteId, setDeleteId] = useState<number | null>(null);
 
   const fetchData = useCallback(async (p: number) => {
-    const [its, pjs] = await Promise.all([
-      getIterations(undefined, p, PAGE_SIZE),
-      getProjects(undefined, 1, 999),
-    ]);
-    setIterations(its.items);
-    setTotal(its.total);
-    setProjects(pjs.items);
-  }, []);
+    setLoading(true);
+    try {
+      const projectId = projectFilter !== "all" ? Number(projectFilter) : undefined;
+      const [its, pjs] = await Promise.all([
+        getIterations(projectId, p, PAGE_SIZE),
+        getProjects(undefined, 1, 999),
+      ]);
+      setIterations(its.items);
+      setTotal(its.total);
+      setProjects(pjs.items);
+    } finally {
+      setLoading(false);
+    }
+  }, [projectFilter]);
 
   useEffect(() => {
     fetchData(page);
@@ -167,12 +174,16 @@ export default function IterationListPage() {
         </Select>
       </div>
 
-      {iterations.length === 0 ? (
+      {loading ? (
+        <div className="flex items-center justify-center gap-2 py-12 text-zinc-400">
+          <div className="h-4 w-4 animate-spin rounded-full border-2 border-zinc-300 border-t-blue-600" />
+          <span className="text-sm">加载中...</span>
+        </div>
+      ) : iterations.length === 0 ? (
         <p className="text-sm text-zinc-400 py-12 text-center">暂无迭代</p>
       ) : (
         <div className="space-y-3">
           {iterations
-            .filter((it) => projectFilter === "all" || String(it.projectId) === projectFilter)
             .map((it) => {
               const totalDays = dayjs(it.endDate).diff(dayjs(it.startDate), "day");
               const elapsed = dayjs(today).diff(dayjs(it.startDate), "day");

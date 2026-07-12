@@ -677,7 +677,7 @@ export default function TodoListPage() {
 
           {/* Board view */}
           {viewMode === "board" && (
-            <TodoBoardView onStatusChange={quickStatusChange} onDoubleClick={openEdit} />
+            <TodoBoardView onStatusChange={quickStatusChange} onDoubleClick={openEdit} taskOptions={taskOptions} />
           )}
         </div>
       </div>

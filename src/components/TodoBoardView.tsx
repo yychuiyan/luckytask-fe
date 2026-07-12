@@ -67,6 +67,8 @@ interface CardConfig {
 interface Props {
   onStatusChange: (todo: TodoItem, newStatus: string) => void;
   onDoubleClick: (todo: TodoItem) => void;
+  /** 由父组件传入的任务选项列表，避免重复请求 */
+  taskOptions?: { label: string; value: string }[];
 }
 
 function isOverdue(todo: TodoItem) {
@@ -78,7 +80,7 @@ function isOverdue(todo: TodoItem) {
   );
 }
 
-export default function TodoBoardView({ onStatusChange, onDoubleClick }: Props) {
+export default function TodoBoardView({ onStatusChange, onDoubleClick, taskOptions: preloadedTaskOptions }: Props) {
   const [todos, setTodos] = useState<TodoItem[]>([]);
   const [taskOptions, setTaskOptions] = useState<{ label: string; value: string }[]>([]);
   const [loading, setLoading] = useState(true);
@@ -93,23 +95,27 @@ export default function TodoBoardView({ onStatusChange, onDoubleClick }: Props) 
     showOverdue: true,
   });
 
-  // 懒加载：看板挂载时自己拉取数据
+  // 懒加载：看板挂载时拉取数据；若父组件已传入 taskOptions 则复用
   const fetchData = useCallback(async () => {
     setLoading(true);
     try {
       const [todoRes, taskRes] = await Promise.all([
         getTodos({ pageSize: 9999 }),
-        getTasks({ pageSize: 9999 }),
+        preloadedTaskOptions ? null : getTasks({ pageSize: 9999 }),
       ]);
       setTodos(todoRes.items);
-      setTaskOptions([
-        { label: "全部任务", value: "all" },
-        ...taskRes.items.map((t) => ({ label: t.title, value: String(t.id) })),
-      ]);
+      if (preloadedTaskOptions) {
+        setTaskOptions(preloadedTaskOptions);
+      } else if (taskRes) {
+        setTaskOptions([
+          { label: "全部任务", value: "all" },
+          ...taskRes.items.map((t) => ({ label: t.title, value: String(t.id) })),
+        ]);
+      }
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [preloadedTaskOptions]);
 
   useEffect(() => {
     fetchData();

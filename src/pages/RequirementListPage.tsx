@@ -63,6 +63,7 @@ export default function RequirementListPage() {
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const PAGE_SIZE = 10;
+  const [loading, setLoading] = useState(true);
   const [projects, setProjects] = useState<Project[]>([]);
   const [iterations, setIterations] = useState<Iteration[]>([]);
   const [projectFilter, setProjectFilter] = useState("all");
@@ -81,12 +82,17 @@ export default function RequirementListPage() {
 
   const fetchData = useCallback(
     async (p: number) => {
-      const params: any = { page: p, pageSize: PAGE_SIZE };
-      if (projectFilter !== "all") params.projectId = Number(projectFilter);
-      if (statusFilter !== "all") params.status = statusFilter;
-      const res = await getRequirements(params);
-      setReqs(res.items);
-      setTotal(res.total);
+      setLoading(true);
+      try {
+        const params: any = { page: p, pageSize: PAGE_SIZE };
+        if (projectFilter !== "all") params.projectId = Number(projectFilter);
+        if (statusFilter !== "all") params.status = statusFilter;
+        const res = await getRequirements(params);
+        setReqs(res.items);
+        setTotal(res.total);
+      } finally {
+        setLoading(false);
+      }
     },
     [projectFilter, statusFilter],
   );
@@ -238,13 +244,22 @@ export default function RequirementListPage() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {reqs.length === 0 && (
+            {loading ? (
+              <TableRow>
+                <TableCell colSpan={7} className="text-center py-8">
+                  <div className="flex items-center justify-center gap-2 text-zinc-400">
+                    <div className="h-4 w-4 animate-spin rounded-full border-2 border-zinc-300 border-t-blue-600" />
+                    <span className="text-sm">加载中...</span>
+                  </div>
+                </TableCell>
+              </TableRow>
+            ) : reqs.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={7} className="text-center py-8 text-zinc-400">
                   暂无需求
                 </TableCell>
               </TableRow>
-            )}
+            ) : null}
             {reqs.map((r) => (
               <TableRow key={r.id}>
                 <TableCell className="text-xs text-zinc-500 font-mono">{r.autoId}</TableCell>

@@ -70,6 +70,7 @@ export default function ProjectListPage() {
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const PAGE_SIZE = 10;
+  const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<Project | null>(null);
   const [form, setForm] = useState({ name: "", description: "", status: "planning" });
@@ -78,9 +79,14 @@ export default function ProjectListPage() {
   const navigate = useNavigate();
 
   const fetchPage = useCallback(async (p: number) => {
-    const res = await getProjects(undefined, p, PAGE_SIZE);
-    setProjects(res.items);
-    setTotal(res.total);
+    setLoading(true);
+    try {
+      const res = await getProjects(undefined, p, PAGE_SIZE);
+      setProjects(res.items);
+      setTotal(res.total);
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
   useEffect(() => {
@@ -147,7 +153,12 @@ export default function ProjectListPage() {
         </Button>
       </div>
 
-      {projects.length === 0 ? (
+      {loading ? (
+        <div className="flex items-center justify-center gap-2 py-20 text-zinc-400">
+          <div className="h-5 w-5 animate-spin rounded-full border-2 border-zinc-300 border-t-blue-600" />
+          <span className="text-sm">加载中...</span>
+        </div>
+      ) : projects.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-20 text-center">
           <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-zinc-50 dark:bg-zinc-800 mb-4">
             <Layers size={32} className="text-zinc-300 dark:text-zinc-600" />

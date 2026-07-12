@@ -22,7 +22,6 @@ import { toast } from "sonner";
 import {
   createTask,
   deleteTask,
-  getTask,
   getTasks,
   type Task,
   type TaskQuery,
@@ -334,10 +333,10 @@ export default function TaskListPage() {
     resetForm();
     setDialogOpen(true);
   };
-  const openEdit = async (task: Task) => {
-    const full = await getTask(task.id);
-    setEditingTask(full);
-    resetForm(full);
+  const openEdit = (task: Task) => {
+    // 列表数据已包含所有 task 字段，无需重新请求
+    setEditingTask(task);
+    resetForm(task);
     setDialogOpen(true);
   };
 
